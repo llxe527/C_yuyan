@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C语言期末刷题系统</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --line:#e5e9f2; --text:#1f2937; --muted:#6b7280;
+  --brand:#2f6bff; --brand-dark:#1e50d6; --brand-bg:#eef3ff;
+  --ok:#16a34a; --ok-bg:#e8f7ee; --err:#dc2626; --err-bg:#fdecec;
+  --warn:#d97706; --warn-bg:#fdf3e3; --mark:#eab308; --mark-bg:#fdf9e3;
+  --shadow:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+  --shadow-lg:0 8px 24px rgba(16,24,40,.12);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+a{color:var(--brand);text-decoration:none}
+
+/* ===== 顶部栏 ===== */
+.topbar{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.topbar-inner{max-width:1200px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#6f8dff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.top-stats{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.stat-chip{background:var(--brand-bg);color:var(--brand-dark);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.stat-chip.ok{background:var(--ok-bg);color:var(--ok)}
+.stat-chip.err{background:var(--err-bg);color:var(--err)}
+.stat-chip.mark{background:var(--mark-bg);color:#a16207}
+.stat-chip.mut{background:#f1f5f9;color:var(--muted)}
+
+/* ===== 主布局 ===== */
+.layout{max-width:1200px;margin:0 auto;padding:20px;display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
+
+/* ===== 卡片 ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:24px}
+.card+.card{margin-top:16px}
+
+/* ===== 首页 ===== */
+.hero{text-align:center;padding:36px 20px 24px}
+.hero h1{font-size:26px;margin:12px 0 6px}
+.hero p{color:var(--muted);font-size:15px}
+.mode-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.mode-card{border:1px solid var(--line);border-radius:14px;padding:20px 16px;cursor:pointer;transition:.18s;background:var(--card);text-align:left;position:relative;overflow:hidden}
+.mode-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--brand)}
+.mode-card .ico{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px;background:var(--brand-bg)}
+.mode-card h3{font-size:16px;margin-bottom:4px}
+.mode-card p{font-size:13px;color:var(--muted)}
+.mode-card .badge{position:absolute;top:12px;right:12px;background:var(--brand);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600}
+.section-title{font-size:18px;font-weight:700;margin:28px 0 14px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:"";width:4px;height:18px;background:var(--brand);border-radius:2px}
+
+/* ===== 刷题页 ===== */
+.quiz-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.quiz-tag{font-size:12px;font-weight:700;color:var(--brand-dark);background:var(--brand-bg);padding:4px 10px;border-radius:6px}
+.chip-tag{font-size:12px;color:var(--muted);background:#f1f5f9;padding:4px 10px;border-radius:6px}
+.quiz-progress{flex:1;min-width:150px}
+.quiz-progress .bar{height:8px;background:#eef1f6;border-radius:99px;overflow:hidden}
+.quiz-progress .fill{height:100%;background:linear-gradient(90deg,var(--brand),#6f8dff);border-radius:99px;transition:.3s}
+.quiz-progress .lbl{font-size:12px;color:var(--muted);margin-top:5px}
+.question-text{font-size:17px;font-weight:600;line-height:1.7;margin-bottom:6px}
+.question-text code,.q-body code{font-family:var(--mono);background:#eef1f6;padding:1px 6px;border-radius:4px;font-size:14px;color:#0f172a;font-weight:600}
+.option code,.opt-body code{font-family:var(--mono);background:#f1f5f9;padding:1px 6px;border-radius:4px;font-size:13.5px;color:#0f172a;word-break:break-all}
+.option pre,.opt-body pre{margin:4px 0 0;font-family:var(--mono);font-size:13px;line-height:1.55;white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;background:#f8fafc;border-radius:8px;padding:8px 10px;color:#0f172a;font-weight:400;max-width:100%}
+.opt-body{flex:1;min-width:0}
+.question-code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:14px;line-height:1.6;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0;white-space:pre;max-width:100%}
+.option{display:flex;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;margin-bottom:10px;transition:.15s;background:var(--card);font-size:15px;gap:10px}
+.option:hover{border-color:var(--brand);background:var(--brand-bg)}
+.option .opt-key{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:#f1f5f9;font-weight:700;font-size:13px;color:var(--muted);transition:.15s;flex:none;margin-top:2px}
+.option.selected{border-color:var(--brand);background:var(--brand-bg)}
+.option.selected .opt-key{background:var(--brand);color:#fff}
+.option.correct{border-color:var(--ok);background:var(--ok-bg)}
+.option.correct .opt-key{background:var(--ok);color:#fff}
+.option.wrong{border-color:var(--err);background:var(--err-bg)}
+.option.wrong .opt-key{background:var(--err);color:#fff}
+.option.disabled{pointer-events:none;opacity:.75}
+.option.code-opt{font-family:var(--mono);font-size:14px;white-space:pre-wrap;word-break:break-all}
+.quiz-footer{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--line)}
+.btn{padding:10px 18px;border-radius:10px;font-weight:600;font-size:14px;transition:.15s;border:1.5px solid transparent}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-dark)}
+.btn-primary:disabled{background:#c7d4f5;cursor:not-allowed}
+.btn-ghost{border-color:var(--line);color:var(--muted);background:#fff}
+.btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
+.btn-mark{border-color:var(--mark);color:#a16207;background:var(--mark-bg)}
+.btn-mark.active{background:var(--mark);color:#fff}
+.btn-ok{background:var(--ok);color:#fff}
+.btn-ok:hover{filter:brightness(.95)}
+.btn-err{background:var(--err);color:#fff}
+
+/* 解析面板 */
+.feedback{border-radius:12px;padding:16px;margin-top:16px;display:none;animation:fadein .25s}
+.feedback.show{display:block}
+.feedback.ok{background:var(--ok-bg);border:1px solid var(--ok)}
+.feedback.err{background:var(--err-bg);border:1px solid var(--err)}
+.feedback .fb-title{font-weight:700;font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.feedback .fb-row{margin-top:6px;font-size:14px}
+.feedback .fb-row b{color:var(--text)}
+.kb-tag{display:inline-block;background:var(--brand-bg);color:var(--brand-dark);font-size:12px;padding:2px 9px;border-radius:6px;margin-right:6px;margin-top:4px;font-weight:600}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== 章节选择页 ===== */
+.chapter-list{display:grid;grid-template-columns:1fr;gap:12px}
+.chapter-row{display:flex;align-items:center;gap:14px;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;transition:.15s;background:var(--card);flex-wrap:wrap}
+.chapter-row:hover{border-color:var(--brand);box-shadow:var(--shadow)}
+.chapter-row.sel{border-color:var(--brand);background:var(--brand-bg)}
+.chapter-row .ck{width:20px;height:20px;border-radius:6px;border:2px solid #cbd5e1;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;flex:none}
+.chapter-row.sel .ck{background:var(--brand);border-color:var(--brand)}
+.chapter-row .c-name{font-weight:600;font-size:15px}
+.chapter-row .c-info{font-size:12.5px;color:var(--muted);margin-top:2px}
+.chapter-row .c-right{margin-left:auto;text-align:right}
+.rate-bar{width:120px;height:7px;background:#eef1f6;border-radius:99px;overflow:hidden;margin-top:6px;margin-left:auto}
+.rate-bar .r{height:100%;background:var(--ok);border-radius:99px}
+.toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+
+/* ===== 错题本 ===== */
+.wrong-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.wtab{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;background:#f1f5f9;color:var(--muted);transition:.15s}
+.wtab.active{background:var(--brand);color:#fff}
+.weak-rank{display:flex;flex-direction:column;gap:8px}
+.weak-item{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+.weak-item .rank{width:26px;height:26px;border-radius:50%;background:var(--err-bg);color:var(--err);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.weak-item .wn{font-weight:600;flex:1}
+.weak-item .wc{font-weight:700;color:var(--err)}
+.kb-list{display:flex;flex-direction:column;gap:8px}
+.kb-item{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:.15s;background:var(--card)}
+.kb-item:hover{border-color:var(--brand)}
+.kb-item .kn{font-weight:600;flex:1}
+.kb-item .cnt{background:var(--err-bg);color:var(--err);font-weight:700;font-size:12px;padding:2px 10px;border-radius:999px}
+
+/* ===== 统计报告 ===== */
+.report-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.report-card{border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center;background:var(--card)}
+.report-card .v{font-size:28px;font-weight:800;line-height:1.2}
+.report-card .k{font-size:13px;color:var(--muted);margin-top:4px}
+.report-card.hl{background:linear-gradient(135deg,var(--brand),#6f8dff);color:#fff;border:none}
+.report-card.hl .k{color:rgba(255,255,255,.85)}
+.bar-row{margin-bottom:14px}
+.bar-row .br-label{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
+.bar-row .br-label .pct{font-weight:700}
+.bar-row .bar{height:9px;background:#eef1f6;border-radius:99px;overflow:hidden}
+.bar-row .bar .fill{height:100%;border-radius:99px;transition:.4s}
+
+/* ===== 弹窗/提示 ===== */
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-mask.show{display:flex}
+.modal{background:var(--card);border-radius:16px;padding:24px;max-width:460px;width:100%;box-shadow:var(--shadow-lg);animation:fadein .2s}
+.modal h3{margin-bottom:12px}
+.modal p{color:var(--muted);font-size:14px;margin-bottom:16px}
+.modal .btn-row{display:flex;gap:10px;justify-content:flex-end}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#111827;color:#fff;padding:11px 20px;border-radius:10px;font-size:14px;z-index:120;transition:.3s;opacity:0}
+.toast.show{transform:translateX(-50%);opacity:1}
+
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:12px;cursor:pointer}
+.back-btn:hover{color:var(--brand)}
+
+.empty{text-align:center;padding:50px 20px;color:var(--muted)}
+.empty .big{font-size:44px;margin-bottom:10px}
+
+/* ===== 响应式 ===== */
+@media(max-width:820px){
+  .layout{padding:12px}
+  .topbar-inner{padding:10px 14px;gap:10px}
+  .top-stats{margin-left:0}
+  .brand{font-size:16px}
+  .question-text{font-size:16px}
+  .card{padding:18px}
+  .mode-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){
+  .mode-grid{grid-template-columns:1fr}
+  .top-stats{gap:5px}
+  .stat-chip{padding:4px 9px;font-size:12px}
+  .card{padding:14px}
+  .quiz-footer{gap:8px}
+  .quiz-footer .btn{flex:1;padding:10px 8px;font-size:13px;text-align:center;white-space:nowrap}
+  .quiz-footer .spacer{display:none}
+  .quiz-footer .btn-submit{flex-basis:100%}
+  .option{padding:11px 12px;font-size:14px}
+  .hero h1{font-size:22px}
+  .question-code,.option pre{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+
+<!-- 顶部栏 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="logo">C</span> C语言期末刷题系统</div>
+    <div class="top-stats">
+      <span class="stat-chip mut">题库 <b id="sTotal">0</b> 题</span>
+      <span class="stat-chip mut">已做 <b id="sDone">0</b></span>
+      <span class="stat-chip ok">正确 <b id="sOk">0</b></span>
+      <span class="stat-chip err">错误 <b id="sErr">0</b></span>
+      <span class="stat-chip mut">正确率 <b id="sRate">0%</b></span>
+      <span class="stat-chip mark">进度 <b id="sProg">0%</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="layout no-side" id="layout">
+  <main id="main"></main>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h3 id="modalTitle">确认</h3>
+    <p id="modalText"></p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="modalCancel">取消</button>
+      <button class="btn btn-err" id="modalOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+ * 题库数据 —— 共 110 题
+ * 字段：id 题号 / chapter 章节 / kb 知识点 / q 题干(HTML) / opts 选项 / ans 答案索引 / code 代码块 / exp 解析
+ * ===================================================================== */
+const QUESTIONS = [
+  {id:1, chapter:"运算符与表达式", kb:"逗号表达式", q:"已知语句 [[int x, a;]]，则执行语句 [[x=(a=4, 6*2);]] 后 x 的值为（ ）", opts:["12","6","不确定","4"], ans:0, exp:"逗号表达式从左到右依次求值，整个表达式的值取最右边子表达式的值。[[a=4]] 后 a 为 4，[[6*2]] 为 12，故 x=12。"},
+  {id:2, chapter:"运算符与表达式", kb:"复合赋值运算符", q:"已知 [[int x=15, y=5;]]，则执行 [[printf(\"%d\\n\", x%=(y%=2));]] 语句后的输出为（ ）", opts:["5","1","10","0"], ans:3, exp:"先算内层 [[y%=2]]，即 [[y = y%2 = 5%2 = 1]]；再算 [[x%=1]]，即 [[x = x%1 = 15%1 = 0]]，故输出 0。"},
+  {id:3, chapter:"数组", kb:"数组下标引用", q:"若语句 [[int a[10]={1,2,3,4,5,6,7,8,9,10};]]，则对 a 数组元素正确的引用是（ ）", opts:["[[a[a[9]]]]","[[a[a[3]-5]]]","[[a[a[4]+4]]]","[[a[10]]]"], ans:2, exp:"数组下标从 0 开始，合法范围 0~9。[[a[a[9]]=a[10]]] 越界；[[a[a[3]-5]=a[-1]]] 越界；[[a[a[4]+4]=a[9]]] 合法；[[a[10]]] 越界。故选 C。"},
+  {id:4, chapter:"字符串", kb:"字符串与字符数组", q:"下列对字符串的定义中，错误的是（ ）", opts:["[[char *str[] = \"FORTRAN\";]]","[[char str[] = \"FORTRAN\";]]","[[char str[8] = {'F','O','R','T','R','A','N'};]]","[[char str[7] = \"FORTRAN\";]]"], ans:3, exp:"[[char str[7]=\"FORTRAN\"]] 需要 8 个字节（7 个字符 + 结束符 [[\\0]]），数组长度 7 不够，发生越界，定义错误。"},
+  {id:5, chapter:"C语言基础与数据类型", kb:"程序设计语言分类", q:"汇编语言是（ ）", opts:["高级程序设计语言","低级程序设计语言","不属于程序设计语言","机器语言"], ans:1, exp:"汇编语言是面向机器的低级程序设计语言，用助记符代替机器指令，与机器语言直接对应。"},
+  {id:6, chapter:"C语言基础与数据类型", kb:"数据类型三要素", q:"数据类型涉及（ ）", opts:["位长和阶码","进制和表示方法","进制和阶码","位长和表示方法"], ans:3, exp:"数据类型主要涉及数据的位长（占多少二进制位）和表示方法（如何编码存储）。"},
+  {id:7, chapter:"文件操作", kb:"fopen 函数", q:"若执行 [[fopen]] 函数时发生错误，则函数的返回值是（ ）", opts:["1","0","EOF","地址值"], ans:1, exp:"[[fopen]] 打开文件失败时返回 NULL（空指针，值为 0），成功时返回文件指针。"},
+  {id:8, chapter:"C语言基础与数据类型", kb:"标识符命名规则", q:"下列变量名中不合法的是（ ）", opts:["[[9xx]]","[[ax1]]","[[max_2]]","[[aaa]]"], ans:0, exp:"C 语言标识符只能以字母或下划线开头，不能以数字开头，故 [[9xx]] 不合法。"},
+  {id:9, chapter:"C语言基础与数据类型", kb:"数据取值范围", q:"有符号字符型取值范围是（ ）", opts:["[0,128]","[-256,256]","[0,256]","[-128,127]"], ans:3, exp:"[[signed char]] 占 1 字节（8 位），最高位为符号位，取值范围为 -128 ~ 127。"},
+  {id:10, chapter:"指针", kb:"指针基本操作", q:"已知语句 [[int i=0, j=1, *p=&i, *q=&j;]]，则以下错误的语句是（ ）", opts:["[[j=*p++;]]","[[p=&*&i;]]","[[i=*&q;]]","[[i=*&j;]]"], ans:2, exp:"[[*&q]] 得到的是 q 本身（int* 类型），将其赋给 int 型变量 i 类型不匹配，故 C 错误。其余三项类型正确。"},
+  {id:11, chapter:"C语言基础与数据类型", kb:"标识符与变量定义", q:"下列定义变量的语句中错误的是（ ）", opts:["[[char For;]]","[[double int_;]]","[[US$;]]","[[int _int_;]]"], ans:2, exp:"标识符只能由字母、数字、下划线组成，[[$]] 不是合法字符，故 [[US$]] 不合法。"},
+  {id:12, chapter:"C语言基础与数据类型", kb:"进制常量", q:"在 C 语言中，数字 029 是一个（ ）", opts:["十进制数","十六进制数","非法数","八进制数"], ans:2, exp:"以 0 开头表示八进制数，八进制中每一位只能是 0~7，不能出现数字 9，故 029 是非法数。"},
+  {id:13, chapter:"运算符与表达式", kb:"关系与赋值运算", q:"已知 [[int a=4, b=5, c=1;]] 则执行表达式 [[c = a >= b]] 后变量 c 的值为（ ）", opts:["4","1","5","0"], ans:3, exp:"关系表达式 [[a>=b]] 即 4>=5 为假，值为 0，再将 0 赋给 c，故 c=0。"},
+  {id:14, chapter:"C语言基础与数据类型", kb:"常量", q:"以下均是 C 的合法常量的选项是（ ）", opts:["[[-0x22d]]、[[06f]]、[[8e2.3]]、[[e]]","[[0034]]、[[0x102]]、[[13e-3]]、[[-0.78]]","[[.e7]]、[[0xfff]]、[[12%]]、[[2.5e1.2]]","[[099]]、[[-026]]、[[0x123]]、[[e5]]"], ans:1, exp:"B 中 0034（八进制）、0x102（十六进制）、13e-3（浮点）、-0.78 均合法。A 的 06f、8e2.3、e 非法；C 的 .e7、2.5e1.2 非法；D 的 099、e5 非法。"},
+  {id:15, chapter:"C语言基础与数据类型", kb:"程序结构", q:"C 源程序的基本单位是（ ）", opts:["函数","复合语句","源文件","语句"], ans:0, exp:"C 语言是函数式语言，函数是 C 源程序的基本组成单位。"},
+  {id:16, chapter:"数组", kb:"二维数组", q:"已知语句 [[int a[2][3] = {2,4,6,8,10,12};]]，正确表示数组元素地址的是（ ）", opts:["[[a[1]+3]]","[[*(a[1]+2)]]","[[a[0][0]]]","[[*(a+1)]]"], ans:3, exp:"[[*(a+1)]] 即 a[1]，是第二行的首地址（也是数组元素地址）。[[*(a[1]+2)]] 与 [[a[0][0]]] 是元素值而非地址；[[a[1]+3]] 越界。"},
+  {id:17, chapter:"文件操作", kb:"fopen 打开方式", q:"若要用 [[fopen]] 函数打开一个新的二进制文件，该文件要既能读也能写，则文件方式字符串应该是（ ）", opts:["[[\"rb+\"]]","[[\"wb+\"]]","[[\"ab\"]]","[[\"ab+\"]]"], ans:1, exp:"[[\"wb+\"]] 表示以写方式打开或新建二进制文件，且可读可写；[[\"rb+\"]] 要求文件已存在。"},
+  {id:18, chapter:"综合编程", kb:"算法与赋值", q:"下列关于算法的说法正确的是（ ）", opts:["算法：把 a，b 的值代入 [[x=b/a]]，求方程 [[ax=b]] 的解是有效的算法","从 2 开始写起，后一个数为前一个数与 2 的和，不断地写，写出所有偶数。这个问题编程后，可由计算机完成","在程序中，[[x=y]] 与 [[y=x]] 是不一样的","任何一个算法都必须含有三种基本逻辑结构"], ans:2, exp:"赋值语句方向相反含义不同：[[x=y]] 是把 y 的值赋给 x，[[y=x]] 是把 x 的值赋给 y，二者不一样。"},
+  {id:19, chapter:"字符串", kb:"字符串存储", q:"存储 [['3\"]] 需要（ ）个字节空间", opts:["3","2","4","1"], ans:2, exp:"本题题干字符串内容显示异常（[['3\"]] 疑为截图识别错误），无法确定原题实际考查对象。若为字符串 [[\"3\"]] 需 2 字节（含 [[\\0]]），若为 int 型需 4 字节。答案以原卷为准，建议对照核实。"},
+  {id:20, chapter:"字符串", kb:"字符串常量", q:"C 语言用（ ）来标注字符串常量", opts:["尖括号","双引号","方括号","单引号"], ans:1, exp:"字符串常量用双引号标注，字符常量用单引号标注。"},
+  {id:21, chapter:"指针", kb:"指针作为参数", q:"以下四个程序中，不能对两个整型变量的值进行交换的程序段是（ ）", opts:["[[#include <stdio.h>\nint main()\n{ int *a,*b;\n  *a=10; *b=20;\n  swap(a,b);\n  printf(\"%d%d\\n\",*a,*b);\n}\nvoid swap(int *p,int *q)\n{ int t; t=*p;*p=*q;*q=t; }]]","[[#include <stdio.h>\nint main()\n{ int a=10,b=20;\n  swap(&a,&b);\n  printf(\"%d%d\\n\",a,b);\n}\nvoid swap(int *p,int *q)\n{ int t; t=*p;*p=*q;*q=t; }]]","[[#include <stdio.h>\nint main()\n{ int a=10,b=20;\n  int *x=&a,*y=&b;\n  swap(x,y);\n  printf(\"%d%d\\n\",a,b);\n}\nvoid swap(int *p,int *q)\n{ int t; t=*p;*p=*q;*q=t; }]]","[[#include <stdio.h>\nint main()\n{ int a=10,b=20;\n  swap(&a,&b);\n  printf(\"%d%d\\n\",a,b);\n}]]"], ans:0, exp:"A 选项指针 a、b 未初始化（野指针）就被解引用赋值，不能正确交换，是典型错误。注意 D 选项缺少 swap 函数定义也会编译出错（同样无法完成交换），本题可能存在多个问题选项，建议对照原卷核实。"},
+  {id:22, chapter:"指针", kb:"指针数组", q:"已知 [[double *p[6];]]，它的含义是（ ）", opts:["p 是指针数组","p 是 double 型数组","p 是数组指针","p 是指向 double 型变量的指针"], ans:0, exp:"由于 [[[]]] 的优先级高于 [[*]]，[[*p[6]]] 先与 [[[6]]] 结合，表示 p 是含有 6 个元素的数组，元素类型为 [[double*]]，即指针数组。"},
+  {id:23, chapter:"C语言基础与数据类型", kb:"程序结构", q:"以下能正确构成 C 语言程序的是（ ）", opts:["一个或若干个子程序，其中包括一个主程序","一个或若干个函数，其中只包含一个 main 函数","由若干个过程组成","一个或若干个函数，其中 main 函数是可选的"], ans:1, exp:"C 程序由一个或若干个函数组成，且必须且只能有一个 main 函数作为程序的入口。"},
+  {id:24, chapter:"数组", kb:"数组初始化", q:"以下对一维数组 a 进行正确初始化的语句是（ ）", opts:["[[a[] = {0};]]","[[int a[10] = {};]]","[[int a[10] = {10 * 1};]]","[[int a[10] = {0, 0, 0, 0, 0};]]"], ans:2, exp:"[[int a[10]={10*1}]] 即 [[{10}]]，是合法初始化。A 缺少类型名非法，B 的空初始化列表 [[{}]] 在 C 语言中非法。注意：D 的 [[{0,0,0,0,0}]] 也是合法初始化，本题 C、D 均合法、答案有争议，建议对照原卷核实。"},
+  {id:25, chapter:"C语言基础与数据类型", kb:"标识符命名规则", q:"下列变量名中合法的是（ ）", opts:["[[minx.]]","[[y+x]]","[[aax*]]","[[lei]]"], ans:3, exp:"标识符只能由字母、数字、下划线组成。[[lei]] 合法；[[minx.]]、[[y+x]]、[[aax*]] 含非法字符。"},
+  {id:26, chapter:"C语言基础与数据类型", kb:"转义字符", q:"下列选项中均为合法转义字符的是（ ）", opts:["[['\\018']]、[['\\f']]、[['\\xab']]","[['\\\\']]、[['\\017']]、[['\"']]","[['\\0']]、[['\\101']]、[['\\x1f']]","[['\\\"']]、[['\\\\']]、[['\\n']]"], ans:3, exp:"D 中 [[\\\"]]（双引号）、[[\\\\]]（反斜杠）、[[\\n]]（换行）都是合法转义字符。A 的 [[\\018]] 八进制超范围、[[\\xab]] 无结束标记；B 的 [[\"]] 不是转义字符；C 的 [[\\x1f]] 不完整。"},
+  {id:27, chapter:"运算符与表达式", kb:"逻辑运算与短路", q:"已知 [[char c='A'; int i=1, j;]] 执行语句 [[j=!c && i++;]]，则 i 和 j 的值是（ ）", opts:["2,1","1,0","2,0","1,1"], ans:1, exp:"[[!c]] 即 [[!'A']] 为 0，[[&&]] 短路，右侧 [[i++]] 不执行，故 i 仍为 1，j=0。"},
+  {id:28, chapter:"运算符与表达式", kb:"逻辑运算", q:"已知 [[int a=3, b=2;]] 则执行语句 [[printf(\"%d\", a && !b);]] 的输出结果是（ ）", opts:["-1","结果不确定","1","0"], ans:3, exp:"[[!b]] 即 [[!2]] 为 0，[[a && 0]] 为 0，故输出 0。"},
+  {id:29, chapter:"运算符与表达式", kb:"字符与 ASCII", q:"已知字符 [['a']] 的 ASCII 码为 97，执行语句 [[printf(\"%d,%c\", 'b', 'b'+1);]] 的输出是（ ）", opts:["98,99","语法不合法","98,c","98,b"], ans:2, exp:"[['b']] 的 ASCII 为 98，[[%d]] 输出 98；[['b'+1]] 为 99，对应字符 [['c']]，[[%c]] 输出 c。故输出 98,c。"},
+  {id:30, chapter:"C语言基础与数据类型", kb:"标识符命名规则", q:"下列选项中均为不合法标识符的是（ ）", opts:["[[b-A]]、[[goto]]、[[_int]]","[[float]]、[[3a0]]、[[_A]]","[[_123]]、[[temp]]、[[INT]]","[[P_0]]、[[do]]"], ans:0, exp:"[[b-A]] 含非法字符 [[-]]、[[goto]] 是关键字，均不合法；但 [[_int]] 以下划线开头是合法的，故 A 并非「均为不合法」。且 D 选项仅两项、疑缺失一项。题干或选项可能存在截图识别误差，建议对照原卷核实。"},
+  {id:31, chapter:"数组", kb:"数组与指针", q:"已知语句 [[int x[] = {1,3,5,7,9,11}, *ptr = x;]]，则能正确引用数组元素的语句是（ ）", opts:["[[x[6]]]","[[*(ptr--)]]","[[*(--ptr)]]","[[x]]"], ans:1, exp:"[[*(ptr--)]] 先取 [[*ptr]]（即 x[0]=1）再 ptr 自减，正确引用元素。[[x[6]]] 越界；[[*(--ptr)]] 先减到 x[-1] 越界；[[x]] 是数组名（地址）。"},
+  {id:32, chapter:"函数", kb:"参数传递", q:"C 语言规定，调用一个函数时，实参变量和形参变量之间的数据传递是（ ）", opts:["由实参传给形参，并由形参传回来给实参","值传递","由用户指定传递方式","地址传递"], ans:1, exp:"C 语言函数调用时实参到形参是单向的值传递，形参的改变不会反过来影响实参。"},
+  {id:33, chapter:"数组", kb:"二维数组", q:"已知语句 [[int i, x[3][4];]]，则不能将 x[1][1] 的值赋给变量 i 的语句是（ ）", opts:["[[i=*((x+1));]]","[[i=x[1][1];]]","[[i=*(x[1]+1);]]","[[i=*(*(x+1)+1);]]"], ans:0, exp:"[[*((x+1))]] 得到的是第二行首地址（int* 类型），赋给 int 型变量 i 类型不匹配，故 A 不能正确赋值。"},
+  {id:34, chapter:"选择结构（if、switch）", kb:"if-else 嵌套", q:"C 语言中对嵌套 if 语句的规定是：else 总是与（ ）配对", opts:["缩进位置相同的 if","第一个 if","其前面最近且尚未配对的 if","其之前最近的 if"], ans:2, exp:"else 总是与其前面最近且尚未与其他 else 配对的 if 配对，与缩进位置无关。"},
+  {id:35, chapter:"指针", kb:"指针与取址", q:"已知语句 [[int a, *p = &a;]]，则为了得到变量 a 的值，下列错误的表达式为（ ）", opts:["[[p[0]]]","[[*p]]","[[*&a]]","[[*&p]]"], ans:3, exp:"[[*&p]] 得到的是 p 本身（指针值），不是变量 a 的值。其余 [[p[0]]]、[[*p]]、[[*&a]] 都能得到 a 的值。"},
+  {id:36, chapter:"C语言基础与数据类型", kb:"数据类型字节数", q:"若定义 [[double b;]] 则变量 b 在内存中分配的字节数是（ ）", opts:["4","2","8","1"], ans:2, exp:"[[double]] 类型占 8 个字节（64 位）。"},
+  {id:37, chapter:"运算符与表达式", kb:"逗号表达式", q:"已知语句 [[int a;]]，则表达式 [[(a=45, a*2), a+6]] 的值为（ ）", opts:["32","26","不确定","20"], ans:1, exp:"按题干计算：[[a=45]]，[[a*2]]=90（不改变 a），[[a+6]]=51，但选项中没有 51。题干「a*2」疑被识别为「a2」，或原题并非此式，建议对照原卷核实。"},
+  {id:38, chapter:"数组", kb:"数组定义", q:"要求定义具有 80 个 char 类型元素的一维数组，错误的定义语句是（ ）", opts:["[[#define N 40\nchar s[2*N];]]","[[int N = 80;\nchar s[N];]]","[[char s[40+40];]]","[[#define N 80\nchar s[N];]]"], ans:1, exp:"C 语言数组长度必须是常量表达式，[[int N=80; char s[N];]] 中 N 是变量，不能作为数组长度，定义错误。"},
+  {id:39, chapter:"选择结构（if、switch）", kb:"if 语句", q:"关于 if 后一对圆括号中的表达式，以下叙述中正确的是（ ）", opts:["只能用逻辑表达式或关系表达式","只能用关系表达式","可以是任意表达式","只能用逻辑表达式"], ans:2, exp:"if 圆括号中可以是任意表达式，非 0 为真，0 为假。"},
+  {id:40, chapter:"C语言基础与数据类型", kb:"语句", q:"下列选项中不是 C 语句的是（ ）", opts:["[[k=i=j;]]","[[;]]","[[{a/=b=1; b=a%2;}]]","[[++t]]"], ans:3, exp:"[[++t]] 缺少分号，不是完整的语句，只是表达式。[[;]] 是空语句，[[{...}]] 是复合语句。"},
+  {id:41, chapter:"C语言基础与数据类型", kb:"程序开发流程", q:"一个用 C 语言编写的源程序，要在计算机上运行，应该经历四个步骤（ ）", opts:["编辑、编译、运行","策划、编码、编译、运行","策划、编码、运行","编辑、编译、连接、运行"], ans:3, exp:"C 程序从源文件到可运行文件经历：编辑、编译、连接、运行四个步骤。"},
+  {id:42, chapter:"指针", kb:"指针运算", q:"已知语句 [[int b[]={1,2,3,4}, y, *p = b;]]，则执行 [[y = *p++;]] 后，y 的值为（ ）", opts:["3","2","4","1"], ans:3, exp:"[[*p++]] 先取 [[*p]]（即 b[0]=1）赋给 y，再 p 自增，故 y=1。"},
+  {id:43, chapter:"C语言基础与数据类型", kb:"程序结构", q:"以下叙述不正确的是（ ）", opts:["C 程序的基本组成单位是函数","一个 C 源程序必须包括一个 main 函数","在 C 程序中，注释说明只能位于一条语句的后面","一个 C 源程序可由一个或多个函数组成"], ans:2, exp:"注释可以单独一行、位于语句前或语句后，并非只能位于语句后面，故 C 不正确。"},
+  {id:44, chapter:"综合编程", kb:"建模与抽象", q:"在对客观世界的具体问题进行分析时，需要进行（ ）、简化、假设，确定参数和变量等工作，进而建立数据模型", opts:["泛化","量化","抽象","分析"], ans:2, exp:"建立数据模型需要对具体问题进行抽象，提取本质特征。"},
+  {id:45, chapter:"综合编程", kb:"程序设计流程", q:"计算机问题求解的过程包括认识并分析客观世界具体问题、建立数学模型、（ ）、编程调试、计算机执行、输出结果等阶段", opts:["选择计算机编程语言","设计数据结构和算法","搭建软硬件环境","求解数学模型"], ans:1, exp:"问题求解流程：建立数学模型后，需设计数据结构和算法，再进行编程调试。"},
+  {id:46, chapter:"C语言基础与数据类型", kb:"文件扩展名", q:"C 语言源程序的可运行文件的扩展名为（ ）", opts:["[[.obj]]","[[.cpp]]","[[.exe]]","[[.c]]"], ans:2, exp:"源程序（[[.c]]）经编译连接后生成可运行文件 [[.exe]]。"},
+  {id:47, chapter:"文件操作", kb:"文件路径", q:"以下可以作为函数 [[fopen]] 中第一个参数的正确格式是（ ）", opts:["[[\"c:\\user\\text.txt\"]]","[[c:\\user\\text.txt]]","[[\"c:\\\\user\\\\text.txt\"]]","[[c:user\\text.txt]]"], ans:2, exp:"[[fopen]] 第一个参数是文件路径字符串，需用双引号，且路径中的反斜杠要写成 [[\\\\]]（转义），故正确格式为 [[\"c:\\\\user\\\\text.txt\"]]。"},
+  {id:48, chapter:"循环结构（for、while、do-while）", kb:"for 循环与转义字符", q:"已知语句 [[int i; char *s = \"a\\045+045'b\";]]，执行语句 [[for(i=0; *s++; i++);]] 之后变量 i 的结果是（ ）", opts:["9","8","10","7"], ans:1, exp:"字符串 [[\"a\\045+045'b\"]] 中 [[\\045]] 是八进制转义字符（表示字符 [[%]]），整个字符串共 8 个字符（a、\\045、+、0、4、5、'、b），循环遍历 8 个非零字符后 i=8。"},
+  {id:49, chapter:"C语言基础与数据类型", kb:"常量类型", q:"常量 [[3L]] 是（ ）", opts:["长整型","基本整型","长长整型","短整型"], ans:0, exp:"后缀 [[L]] 表示长整型（long）常量。"},
+  {id:50, chapter:"选择结构（if、switch）", kb:"关系表达式", q:"为判断 char 型变量 m 是否是数字字符，可以使用下列表达式（ ）", opts:["[[\"0\" <= m && m <= \"9\"]]","[['0' <= m && m <= '9']]","前面三个答案都是错误的","[[0 <= m && m <= 9]]"], ans:1, exp:"数字字符需用字符常量比较：[['0' <= m && m <= '9']] 判断 m 是否在字符 '0'~'9' 之间。"},
+  {id:51, chapter:"文件操作", kb:"文件操作流程", q:"在高级语言中对文件操作的一般步骤是（ ）", opts:["读写文件→打开文件→关闭文件","操作文件→修改文件→关闭文件","读文件→写文件→关闭文件","打开文件→操作文件→关闭文件"], ans:3, exp:"文件操作的一般步骤：先打开文件，再对文件进行读写操作，最后关闭文件。"},
+  {id:52, chapter:"字符串", kb:"字符串函数", q:"已知语句 [[char s1[10], *s2 = \"ab\\0cdef\";]]，则执行 [[strcpy(s1, s2);]] 后，s1 为（ ）", opts:["[[ab\\0cdef]]","[[cdef]]","内容不定","[[ab]]"], ans:3, exp:"[[strcpy]] 复制时遇到 [[\\0]] 结束，[[s2]] 中 [[\\0]] 在 ab 之后，故 s1 复制得到 \"ab\"。"},
+  {id:53, chapter:"综合编程", kb:"计算思维", q:"计算思维的本质是（ ）与自动化", opts:["推广","泛化","提炼","抽象"], ans:3, exp:"计算思维的本质是抽象与自动化。"},
+  {id:54, chapter:"数组", kb:"二维数组存储", q:"在 C 语言中，二维数组元素在内存中的存放顺序是（ ）", opts:["由用户自己定义","按列存放","由编译器决定","按行存放"], ans:3, exp:"C 语言二维数组按行存放（行优先），先存第一行，再存第二行。"},
+  {id:55, chapter:"综合编程", kb:"数据结构存储", q:"链式存储结构中数据元素之间的逻辑关系是由（ ）表示的", opts:["存储位置","非线性结构","指针","线性结构"], ans:2, exp:"链式存储（链表）通过指针（链域）表示数据元素之间的逻辑关系。"},
+  {id:56, chapter:"C语言基础与数据类型", kb:"进制", q:"C 语言可以表示（ ）三种进制的整型数", opts:["八进制、十进制、十六进制","二进制、十进制、十六进制","二进制、八进制、十进制、十六进制","二进制、八进制、十六进制"], ans:0, exp:"C 语言整型常量可表示为八进制（0 开头）、十进制、十六进制（0x 开头）三种进制。"},
+  {id:57, chapter:"C语言基础与数据类型", kb:"转义字符", q:"已知 [[char a = '\\70';]] 则变量 a 中（ ）", opts:["包含 3 个字符","包含 2 个字符","说明非法","包含 1 个字符"], ans:3, exp:"[[\\70]] 是八进制转义字符（八进制 70 = 十进制 56，即字符 '8'），表示一个字符，故变量 a 中包含 1 个字符。"},
+  {id:58, chapter:"指针", kb:"函数指针", q:"说明语句 [[int (*p)();]] 的含义是（ ）", opts:["p 是一个指向函数的指针，该函数的返回值是一个整型","p 是指针变量，指向一个整型数据","以上都不对","p 是一个指向一维数组的指针变量"], ans:0, exp:"[[int (*p)()]] 中 p 先与 [[*]] 结合（指针），再与 [[()]] 结合（函数），说明 p 是指向函数的指针，该函数返回 int 型。"},
+  {id:59, chapter:"指针", kb:"指针运算", q:"已知语句 [[int *ptr1, *ptr2;]]，指针 ptr1 和 ptr2 均指向同一个 int 型一维数组中的不同元素，k 为 int 型变量，则下面错误的赋值语句是（ ）", opts:["[[ptr1 = ptr2]]","[[ptr2 = k;]]","[[k = *ptr1 * (*ptr2);]]","[[k = *ptr1 + *ptr2;]]"], ans:1, exp:"[[ptr2 = k]] 把 int 型变量 k 赋给 int* 型指针，类型不匹配，错误。"},
+  {id:60, chapter:"指针", kb:"指针运算", q:"已知语句 [[int b[]={1,2,3,4}, y, *p = b;]]，则执行 [[y = *p++;]] 后，指针 p 指向（ ）", opts:["[[b[2]]]","[[b[1]]]","[[b[3]]]","[[b[0]]]"], ans:1, exp:"[[*p++]] 先取 [[*p]] 再 p 自增，故执行后 p 指向 b[1]。"},
+  {id:61, chapter:"C语言基础与数据类型", kb:"main 函数", q:"C 语言规定：在一个源程序中，main 函数的位置是（ ）", opts:["可以任意","必须在系统调用的库函数的后面","必须在最后","必须在最开始"], ans:0, exp:"main 函数在源程序中的位置可以任意，程序总是从 main 开始执行。"},
+  {id:62, chapter:"指针", kb:"数组指针", q:"说明语句 [[int (*p)[0];]] 的含义是（ ）", opts:["p 是一个指向函数的指针，该函数的返回值是一个整型","p 是指针变量，它构成了指针数组","p 是一个指向函数的指针，该函数的返回值是一个指向整型的指针","p 是一个指向 int 型数组的指针"], ans:2, exp:"按题干 [[int (*p)[0];]]，p 先与 [[*]] 结合（指针）、再与 [[[0]]] 结合（数组），是数组指针，语义应指向 int 型数组（对应 D）；但答案栏为 C（函数指针返回 int*）。题干疑为截图识别误差（可能原题为 [[int *(*p)();]]）。建议对照原卷核实。"},
+  {id:63, chapter:"运算符与表达式", kb:"宏定义与取余", q:"若有宏定义 [[#define MOD(x, y) x%y]]，则执行以下程序段的输出为（ ）", code:"int z, a = 15, b = 100;\nz = MOD(b, a);\nprintf(\"%d\", z++);", opts:["6","10","宏定义不合理","11"], ans:1, exp:"宏展开 [[MOD(b,a)]] 为 [[b%a]]，即 [[100%15=10]]。[[printf(\"%d\", z++)]] 先输出 z 的值 10，再自增，故输出 10。"},
+  {id:64, chapter:"综合编程", kb:"数据结构", q:"与数据元素本身的形式、内容、相对位置、个数无关的是数据的（ ）", opts:["逻辑结构","存储实现","运算实现","存储结构"], ans:0, exp:"数据的逻辑结构与数据元素本身的形式、内容、相对位置、个数无关，只描述元素间的逻辑关系。"},
+  {id:65, chapter:"文件操作", kb:"文件读写", q:"在 C 语言中，从计算机内存中将数据写入文件中，称为（ ）", opts:["修改","输出","删除","输入"], ans:1, exp:"从内存到文件（外存）称为输出（写文件）；从文件到内存称为输入（读文件）。"},
+  {id:66, chapter:"C语言基础与数据类型", kb:"ASCII 码", q:"在 C 语言中，等于 65 的有符号字符型常量与（ ）等价", opts:["[['a']]","[['B']]","[['b']]","[['A']]"], ans:3, exp:"ASCII 码 65 对应大写字母 [['A']]。"},
+  {id:67, chapter:"综合编程", kb:"编码规范", q:"下述源程序的书写格式不好的是（ ）", opts:["语句要保持良好的缩进习惯，不能顶头写","一行上写多条语句","统一的命名规范","一条语句写在一行上"], ans:1, exp:"一行写多条语句会降低可读性，是不好的书写格式。"},
+  {id:68, chapter:"循环结构（for、while、do-while）", kb:"循环条件", q:"在 [[while(x)]] 中的 [[(x)]] 与下面条件（ ）等价", opts:["[[x!=1]]","[[x==1]]","[[x!=0]]","[[x==0]]"], ans:2, exp:"[[while(x)]] 中 x 非 0 为真、0 为假，等价于 [[x != 0]]。"},
+  {id:69, chapter:"C语言基础与数据类型", kb:"实数表示", q:"C 语言可以用（ ）进制形式表示实数", opts:["十进制","八进制","十六进制","二进制"], ans:0, exp:"C 语言实数（浮点数）只能用十进制形式表示，八进制、十六进制只能表示整型。"},
+  {id:70, chapter:"指针", kb:"指针运算", q:"已知语句 [[char s1[4] = \"12\"; char *ptr;]]，则执行语句 [[ptr = s1; printf(\"%c\", *(ptr+1));]] 后的输出为（ ）", opts:["字符 '2' 的地址","字符 '1'","不确定","字符 '2'"], ans:3, exp:"[[ptr = s1]] 后 ptr 指向 s1[0]='1'，[[*(ptr+1)]] 即 s1[1]='2'，故输出字符 '2'。"},
+  {id:71, chapter:"运算符与表达式", kb:"算术运算与类型转换", q:"已知语句 [[int a=7; float x=2.5, y=4.7;]]，则表达式 [[x + a%3 * (int)(x+y) % 2 / 4]] 的值是（ ）", opts:["[[3.500000]]","[[2.750000]]","[[0.000000]]","[[2.500000]]"], ans:3, exp:"[[a%3=1]]，[[(int)(x+y)=7]]，[[1*7%2=1]]，[[1/4=0]]（整数除法），故结果为 [[x+0=2.5]]，即 2.500000。"},
+  {id:72, chapter:"C语言基础与数据类型", kb:"文件扩展名", q:"C 语言源程序的扩展名为（ ）", opts:["[[.obj]]","[[.cpp]]","[[.exe]]","[[.c]]"], ans:3, exp:"C 语言源程序文件扩展名为 .c。"},
+  {id:73, chapter:"运算符与表达式", kb:"格式化输出", q:"有以下程序：", code:"int main(void){\n  int m=0256, n=256;\n  printf(\"%o,%o\", m, n);\n}", opts:["[[256,400]]","[[0256,256]]","[[400,400]]","[[0256,0400]]"], ans:0, exp:"[[0256]] 是八进制（十进制 174），[[%o]] 按八进制输出 256；[[256]] 是十进制，按八进制输出 400。故输出 256,400。"},
+  {id:74, chapter:"函数", kb:"函数参数", q:"以下函数调用语句中含有（ ）个实参：[[fun(exp1, (exp2, exp3, exp4));]]", opts:["3","2","4","1"], ans:1, exp:"[[(exp2, exp3, exp4)]] 是逗号表达式，作为一个整体实参，故共有 2 个实参：exp1 和该逗号表达式。"},
+  {id:75, chapter:"顺序结构", kb:"输入函数", q:"使用 [[scanf()]] 函数给字符变量输入数据的格式符为（ ）", opts:["[[%o]]","[[%u]]","[[%c]]","[[%f]]"], ans:2, exp:"[[scanf]] 输入字符用格式符 [[%c]]。"},
+  {id:76, chapter:"顺序结构", kb:"交换算法", q:"要交换 a、b 的值，采用的算法是（ ）", opts:["[[a=c; b=a; c=a]]","[[a=c; b=a; c=b]]","[[c=a; a=b; b=c]]","[[a=b; b=a]]"], ans:2, exp:"交换两个变量需借助第三个变量：[[c=a; a=b; b=c]]，先把 a 暂存到 c，再把 b 赋给 a，最后把 c（原 a 的值）赋给 b。"},
+  {id:77, chapter:"C语言基础与数据类型", kb:"main 函数", q:"C 语言程序是由一个（ ）函数和若干其他函数组成", opts:["[[master]]","[[important]]","[[primary]]","[[main]]"], ans:3, exp:"C 程序由一个 main 函数和若干其他函数组成。"},
+  {id:78, chapter:"选择结构（if、switch）", kb:"逻辑表达式", q:"判断 char 型变量 c1 是否为大写字母的最简单且正确的表达式为（ ）", opts:["[[('A'<=c1) AND ('Z'>=c1)]]","[[(c1>='A') & (c1<='Z')]]","[[(c1>='A') && (c1<='Z')]]","[['A'<=c1<='Z']]"], ans:2, exp:"判断大写字母用逻辑与 [[&&]]：[['A' <= c1 && c1 <= 'Z']] 最简洁正确。[[&]] 是按位与，[[AND]] 不是 C 运算符，连续比较语义错误。"},
+  {id:79, chapter:"文件操作", kb:"文件类型", q:"C 语言可以处理的文件类型是（ ）", opts:["数据文件和二进制文件","文本文件和二进制文件","以上答案都不完全","文本文件和数据文件"], ans:1, exp:"C 语言可处理的文件类型是文本文件和二进制文件两类。"},
+  {id:80, chapter:"综合编程", kb:"宏定义", q:"宏定义 [[#define G 9.8]] 中的宏名 G 代表（ ）", opts:["一个字符串","一个双精度实数","不确定类型的数","一个单精度实数"], ans:0, exp:"宏替换是预处理阶段的文本替换，[[G]] 代表字符串 [[9.8]]，预处理阶段不判断类型。"},
+  {id:81, chapter:"C语言基础与数据类型", kb:"字符常量", q:"下列选项中正确的字符常量是（ ）", opts:["[[\"xyz\"]]","[['W']]","[['UVW']]","[[\"x\"]]"], ans:1, exp:"字符常量用单引号且只能有一个字符，[['W']] 正确。[[\"xyz\"]]、[[\"x\"]] 是字符串常量，[['UVW']] 含多个字符。"},
+  {id:82, chapter:"综合编程", kb:"数据结构存储", q:"顺序存储结构中数据元素之间的逻辑关系是由（ ）表示的", opts:["存储位置","非线性结构","指针","线性结构"], ans:0, exp:"顺序存储中元素按地址连续存放，逻辑关系由存储位置（物理相邻）表示。"},
+  {id:83, chapter:"文件操作", kb:"文件打开方式", q:"为了显示一个文本文件的内容，在打开文件时，文件的打开方式应当为（ ）", opts:["[[\"wb+\"]]","[[\"w+\"]]","[[\"ab+\"]]","[[\"r+\"]]"], ans:3, exp:"显示文件内容需要读文件，[[\"r+\"]] 以读写方式打开文本文件，可读取并显示内容。"},
+  {id:84, chapter:"C语言基础与数据类型", kb:"main 函数", q:"任何 C 语言程序都从（ ）函数开始执行和结束", opts:["任意函数","最后一个函数","main","第一个函数"], ans:2, exp:"C 程序从 main 函数开始执行，到 main 函数结束。"},
+  {id:85, chapter:"运算符与表达式", kb:"自增运算", q:"已知语句 [[int a=5, y; y=a++;]]，则 a 和 y 的值为（ ）", opts:["a=6, y=7","a=6, y=6","a=5, y=6","a=6, y=5"], ans:3, exp:"[[y=a++]] 是后置自增，先把 a 的值 5 赋给 y，再 a 自增为 6。故 a=6, y=5。"},
+  {id:86, chapter:"函数", kb:"递归调用", q:"C 语言规定，程序中各函数（ ）", opts:["允许直接递归调用不允许间接递归调用","不允许直接递归调用也不允许间接递归调用","不允许直接递归调用允许间接递归调用","既允许直接递归调用也允许间接递归调用"], ans:3, exp:"C 语言既允许函数直接递归调用，也允许间接递归调用。"},
+  {id:87, chapter:"C语言基础与数据类型", kb:"main 函数", q:"在 C 语言程序中（ ）", opts:["main 函数必须放在程序的最后位置","main 函数可以放在程序的任何位置","main 函数只能出现在库函数之后","main 函数必须放在程序的开始位置"], ans:1, exp:"main 函数可以放在程序的任何位置，程序总从 main 开始执行。"},
+  {id:88, chapter:"运算符与表达式", kb:"算术运算符", q:"在 C 语言的算术运算符中，只能用于整型数的运算符是（ ）", opts:["[[%]]","[[/]]","[[*]]","[[++]]"], ans:0, exp:"取余运算符 [[%]] 只能用于整型数；[[/]]、[[*]]、[[++]] 可用于整型和浮点型。"},
+  {id:89, chapter:"C语言基础与数据类型", kb:"整型常量", q:"下列选项中均为合法整型常量的是（ ）", opts:["[[-01]]、[[968]]、[[0668]]","[[-0xcdf]]、[[01A]]、[[0xe]]","[[-0x48A]]、[[.2e5]]、[[0x]]","[[-0xffff]]、[[011]]"], ans:3, exp:"D 中 [[-0xffff]]（十六进制）、[[011]]（八进制）均合法。A 的 [[0668]]、B 的 [[01A]]、C 的 [[0x]] 和 [[.2e5]] 非法。"},
+  {id:90, chapter:"选择结构（if、switch）", kb:"逻辑表达式", q:"判断 char 变量 c1 是否为小写字母的正确表达式为（ ）", opts:["[[('a'>=c1)||('z'>=c1)]]","[[(c1>=a)&&(c1<=z)]]","[[(c1>='a')&&(c1<='z')]]","[['a'<=c1<='z']]"], ans:2, exp:"判断小写字母用 [[(c1>='a') && (c1<='z')]]。B 中 a、z 未加单引号（是变量），A 逻辑关系错误，D 连续比较语义错误。"},
+  {id:91, chapter:"指针", kb:"取地址运算", q:"已知语句 [[int a;]]，那么 [[&a]] 表示（ ）", opts:["变量 a 的值","变量 a 的地址","其他","变量名"], ans:1, exp:"[[&]] 是取地址运算符，[[&a]] 表示变量 a 的地址。"},
+  {id:92, chapter:"运算符与表达式", kb:"取余运算", q:"已知 [[x=6;]]，则表达式 [[x%2 + (x+1)%2]] 的值是（ ）", opts:["2","1","6","0"], ans:1, exp:"[[x%2 = 6%2 = 0]]，[[(x+1)%2 = 7%2 = 1]]，故 0+1=1。"},
+  {id:93, chapter:"C语言基础与数据类型", kb:"文件扩展名", q:"C 语言源程序目标文件的扩展名为（ ）", opts:["[[.obj]]","[[.cpp]]","[[.exe]]","[[.c]]"], ans:0, exp:"源程序编译后生成目标文件，扩展名为 .obj（Windows 环境下）。"},
+  {id:94, chapter:"运算符与表达式", kb:"运算符优先级", q:"在 C 语言中运算符的优先级高低的排列顺序是（ ）", opts:["赋值运算符 > 关系运算符 > 算术运算符","算术运算符 > 赋值运算符 > 关系运算符","算术运算符 > 关系运算符 > 赋值运算符","关系运算符 > 算术运算符 > 赋值运算符"], ans:2, exp:"优先级从高到低：算术运算符 > 关系运算符 > 赋值运算符。"},
+  {id:95, chapter:"顺序结构", kb:"预处理指令", q:"程序员要想调用输入输出函数，需要在程序的开头写上语句（ ）", opts:["[[#include <math.h>]]","[[#include <stdio.h>]]","[[#include <string.h>]]","[[#include <stdlib.h>]]"], ans:1, exp:"输入输出函数（如 printf、scanf）声明在 [[stdio.h]] 头文件中，需写 [[#include <stdio.h>]]。"},
+  {id:96, chapter:"结构体", kb:"结构体数组", q:"根据下面的定义，能打印出字母 M 的语句（ ）", code:"struct person{\n  char name[9];\n  int age;\n};\nstruct person class[10] = {\n  \"John\", 17, \"Paul\", 19, \"Mary\", 18, \"adam\", 16\n};", opts:["[[printf(\"%c\\n\", class[2].name[1]);]]","[[printf(\"%c\\n\", class[3].name[1]);]]","[[printf(\"%c\\n\", class[2].name[0]);]]","[[printf(\"%c\\n\", class[3].name[0]);]]"], ans:2, exp:"结构体数组 class[2] 对应 [[\"Mary\"]]，其 name[0] 是字符 [['M']]，故 [[class[2].name[0]]] 打印出字母 M。"},
+  {id:97, chapter:"字符串", kb:"字符串数组", q:"以下选项中，不能将字符串正确赋值给数组的是（ ）", opts:["[[char str[]={\"right\"};]]","[[char str[6]= {'r','i','g','h','t','\\0'};]]","[[char str[6]=\"right!\";]]","[[char str[]= {'r','i','g','h','t','\\0'};]]"], ans:2, exp:"[[char str[6]=\"right!\"]],\"right!\" 含 6 个字符再加结束符 [[\\0]] 共需 7 字节，数组长度 6 不够，不能正确赋值。"},
+  {id:98, chapter:"指针", kb:"函数指针", q:"语句 [[int (*ptr)();]] 的含义是（ ）", opts:["ptr 是指向函数的指针，该函数返回一个 int 型数据","ptr 是指向 int 型数据的指针变量","ptr 是一个函数名，该函数的返回值是指向 int 型数据的指针","ptr 是指向一维数组的指针变量"], ans:0, exp:"[[int (*ptr)()]] 中 ptr 是指向函数的指针，该函数返回 int 型。"},
+  {id:99, chapter:"C语言基础与数据类型", kb:"浮点常量", q:"下列选项中均为合法浮点数的是（ ）", opts:["[[123e]]、[[1.2e-4]]、[[+2e-1]]","[[-.60]]、[[12e-4]]、[[-8e5]]","[[-e3]]、[[.8e-4]]、[[5.e-0]]","[[+1e+1]]、[[5e-9.4]]、[[03e2]]"], ans:1, exp:"B 中 [[-.60]]、[[12e-4]]、[[-8e5]] 均合法。A 的 [[123e]]（缺指数）、C 的 [[-e3]]（缺底数）、D 的 [[5e-9.4]]（指数不能是小数）非法。"},
+  {id:100, chapter:"C语言基础与数据类型", kb:"实型常量", q:"以下各项中，符合 C 语言语法规定的实型常量是（ ）", opts:["[[5E-3]]","[[159E]]","[[E15]]","[[2E0.5]]"], ans:0, exp:"[[5E-3]] 是合法实型常量。[[159E]] 缺指数、[[E15]] 缺底数、[[2E0.5]] 指数不能是小数，均非法。"},
+  {id:101, chapter:"指针", kb:"指针运算", q:"已知语句 [[int a[] = {1,2,3,4,5,6}, *p = a;]]，下列表达式中其值为 5 的是（ ）", opts:["[[p+=4, *++p]]","[[p+=5, *p++]]","[[p+=4, ++*p]]","[[p+=4, *(p++)]]"], ans:3, exp:"[[p+=4]] 后 p 指向 a[4]=5，[[*(p++)]] 先取 [[*p]]=5 再 p 自增，故值为 5。A 的 [[*++p]] 取 a[5]=6，C 的 [[++*p]] 使 a[4] 变为 6。"},
+  {id:102, chapter:"综合编程", kb:"计算思维", q:"人类自然语言既是交流工具，又是认知工具，同时也是（ ）", opts:["形式工具","描述工具","思维工具","逻辑工具"], ans:2, exp:"自然语言既是交流工具、认知工具，也是思维工具。"},
+  {id:103, chapter:"C语言基础与数据类型", kb:"字符常量", q:"C 语言用（ ）来标注字符常量", opts:["尖括号","双引号","方括号","单引号"], ans:3, exp:"字符常量用单引号标注，字符串常量用双引号标注。"},
+  {id:104, chapter:"运算符与表达式", kb:"逗号表达式", q:"已知语句 [[int a;]]，则表达式 [[a=(a=4.5, a*2), a+6]] 的值为（ ）", opts:["[[4.6]]","[[4.0]]","不确定","[[26]]"], ans:0, exp:"按题干计算：[[a=4.5]] 使 a=4（截断），[[a*2]]=8 并赋给 a，[[a+6]]=14，但选项中没有 14。题干或选项数值疑为截图识别误差（「4.6/4.0」可能是「46/40」等），建议对照原卷核实。"},
+  {id:105, chapter:"运算符与表达式", kb:"整数除法与取余", q:"已知 [[int x = -25/3%3;]]，则 x 的值是（ ）", opts:["2","1","3","0"], ans:0, exp:"若按题干 [[-25/3%3]] 计算：[[-25/3]] 向 0 截断为 -8，[[-8%3]] = -2，选项中没有 -2；若题干无负号（[[25/3%3]]）：[[25/3]]=8，[[8%3]]=2，对应答案 A。题干负号疑为截图识别误差，建议对照原卷核实。"},
+  {id:106, chapter:"C语言基础与数据类型", kb:"复合语句", q:"C 语言中用（ ）符号构成复合语句", opts:["花括号 [[{ }]]","方括号 [[[ ]]]","双引号 [[\" \"]]","圆括号 [[( )]]"], ans:0, exp:"复合语句是由花括号 [[{ }]] 括起来的一组语句构成的。"},
+  {id:107, chapter:"运算符与表达式", kb:"复合赋值运算", q:"已知 [[int x=6;]] 则执行 [[x+=x-=x*x]] 语句后，x 的值为（ ）", opts:["60","-60","-24","36"], ans:1, exp:"复合赋值从右向左结合：先 [[x -= x*x]] 即 [[x = 6 - 36 = -30]]，再 [[x += x]] 即 [[x = -30 + (-30) = -60]]。"},
+  {id:108, chapter:"运算符与表达式", kb:"类型提升", q:"设有说明 [[char w; int x; float y; double z;]]，则表达式 [[w*x + z - y]] 值的数据类型为（ ）", opts:["int","char","double","float"], ans:2, exp:"混合运算中类型自动向高级提升，因 [[z]] 是 double 型，整个表达式的结果提升为 double 型。"},
+  {id:109, chapter:"C语言基础与数据类型", kb:"标识符命名规则", q:"在 C 语言中规定只能由字母、数字和下划线组成标识符，且（ ）", opts:["第 1 个字符必须为字母或数字","第 1 个字符必须为字母","第 1 个字符不能为数字","第 1 个字符必须为下划线"], ans:2, exp:"标识符由字母、数字、下划线组成，且第一个字符不能为数字（可以是字母或下划线）。"},
+  {id:110, chapter:"C语言基础与数据类型", kb:"程序结构", q:"一个 C 程序的执行是从（ ）", opts:["本程序的 main 函数开始，到本程序文件的最后一个函数结束","本程序文件的第一个函数开始，到本程序文件的最后一个函数结束","本程序文件的第一个函数开始，到本程序 main 函数结束","本程序的 main 函数开始，到 main 函数结束"], ans:3, exp:"C 程序从 main 函数开始执行，到 main 函数结束。"},
+];
+
+/* =====================================================================
+ * 章节定义
+ * ===================================================================== */
+const CHAPTERS = [
+  "C语言基础与数据类型",
+  "运算符与表达式",
+  "顺序结构",
+  "选择结构（if、switch）",
+  "循环结构（for、while、do-while）",
+  "数组",
+  "字符串",
+  "函数",
+  "指针",
+  "结构体",
+  "文件操作",
+  "综合编程"
+];
+
+/* =====================================================================
+ * 状态与持久化
+ * ===================================================================== */
+const STORE_KEY = "c_quiz_progress_v1";
+const LETTERS = ["A","B","C","D","E","F"];
+
+function defaultProgress(){
+  return { answers:{}, submitted:{}, wrong:{}, marked:[], manualWrong:[], seen:{} };
+  // answers:   { id: 选项索引(乱序前真实索引) } —— 已选择
+  // submitted: { id: true } —— 已提交判分（或已主动显示答案）
+  // wrong:     { id: { count, mastered } }
+  // marked:    [id]
+  // manualWrong: [id]
+  // seen:      { id: true }  (主动"显示答案"看过的题)
+}
+let progress = loadProgress();
+function loadProgress(){
+  try{ const r = JSON.parse(localStorage.getItem(STORE_KEY)); if(r) return Object.assign(defaultProgress(), r); }catch(e){}
+  return defaultProgress();
+}
+function saveProgress(){ localStorage.setItem(STORE_KEY, JSON.stringify(progress)); }
+
+// 导出答题记录备份
+function exportBackup(){
+  const data = JSON.stringify(progress, null, 2);
+  const blob = new Blob([data], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "C语言刷题备份_" + new Date().toISOString().slice(0,10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast("备份已导出");
+}
+// 导入答题记录备份
+function importBackup(){
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.onchange = (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      try{
+        const data = JSON.parse(ev.target.result);
+        if(!data || typeof data !== "object") throw new Error("bad");
+        progress = Object.assign(defaultProgress(), data);
+        saveProgress(); renderTop(); renderHome();
+        toast("备份已导入");
+      }catch(err){ toast("导入失败：文件格式错误"); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function isAnswered(id){ return progress.answers[id] !== undefined; }
+function isSubmitted(id){ return progress.submitted[id] === true; }
+function isCorrect(id){
+  const a = progress.answers[id];
+  if(a === undefined) return false;
+  return a === QUESTIONS.find(q=>q.id===id).ans;
+}
+function isWrong(id){ return isAnswered(id) && !isCorrect(id); }
+function wrongIds(){ return Object.keys(progress.wrong).map(Number); }
+function getWrongSet(){
+  const s = new Set(wrongIds());
+  progress.manualWrong.forEach(id=>s.add(id));
+  return [...s];
+}
+
+/* =====================================================================
+ * 工具
+ * ===================================================================== */
+function $(sel){ return document.querySelector(sel); }
+function qById(id){ return QUESTIONS.find(q=>q.id===id); }
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function md(s){ return esc(s).replace(/\[\[([\s\S]*?)\]\]/g, function(m,c){ return c.indexOf('\n')>=0 ? '<pre>'+c+'</pre>' : '<code>'+c+'</code>'; }); }
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove("show"), 1800);
+}
+function showModal(title, text, onOk){
+  $("#modalTitle").textContent = title;
+  $("#modalText").textContent = text;
+  $("#modalMask").classList.add("show");
+  const ok = $("#modalOk"), cancel = $("#modalCancel");
+  const done = ()=>{ $("#modalMask").classList.remove("show"); ok.onclick=null; cancel.onclick=null; };
+  ok.onclick = ()=>{ done(); onOk && onOk(); };
+  cancel.onclick = done;
+}
+
+/* =====================================================================
+ * 刷题会话
+ * ===================================================================== */
+let session = { mode:"order", seq:[], perm:{}, idx:0, chapters:[] };
+
+/* =====================================================================
+ * 视图渲染
+ * ===================================================================== */
+function render(){ renderTop(); }
+
+function renderTop(){
+  const total = QUESTIONS.length;
+  const done = QUESTIONS.filter(q=>isSubmitted(q.id)).length;
+  let ok=0;
+  QUESTIONS.forEach(q=>{ if(isSubmitted(q.id) && isCorrect(q.id)) ok++; });
+  const err = done - ok;
+  $("#sTotal").textContent = total;
+  $("#sDone").textContent = done;
+  $("#sOk").textContent = ok;
+  $("#sErr").textContent = err;
+  $("#sRate").textContent = done ? Math.round(ok/done*100)+"%" : "0%";
+  $("#sProg").textContent = Math.round(done/total*100)+"%";
+}
+
+/* ---------- 首页 ---------- */
+function renderHome(){
+  $("#layout").className = "layout no-side";
+  const done = QUESTIONS.filter(q=>isSubmitted(q.id)).length;
+  const wrongCount = getWrongSet().length;
+  const markedCount = progress.marked.length;
+  $("#main").innerHTML = `
+    <div class="card hero">
+      <div class="logo" style="width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#2f6bff,#6f8dff);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:8px">C</div>
+      <h1>C语言期末刷题系统</h1>
+      <p>共 ${QUESTIONS.length} 题 · 已完成 ${done} 题 · 错题 ${wrongCount} 题 · 标记 ${markedCount} 题</p>
+    </div>
+
+    <div class="section-title">刷题模式</div>
+    <div class="mode-grid">
+      <div class="mode-card" data-act="start" data-mode="random">
+        <div class="ico">🎲</div><h3>随机刷题</h3><p>随机打乱题目与选项</p>
+      </div>
+      <div class="mode-card" data-act="chapters">
+        <div class="ico">🗂️</div><h3>章节刷题</h3><p>按知识点/章节选择练习</p>
+      </div>
+      <div class="mode-card" data-act="start" data-mode="wrong">
+        <div class="ico">❌</div><h3>错题重做</h3><p>只练习答错的题目<span class="badge">${wrongCount}</span></p>
+      </div>
+      <div class="mode-card" data-act="start" data-mode="marked">
+        <div class="ico">⭐</div><h3>标记题目</h3><p>集中刷已标记/收藏的题<span class="badge">${markedCount}</span></p>
+      </div>
+      <div class="mode-card" data-act="wrongbook">
+        <div class="ico">📖</div><h3>错题本</h3><p>错题归类、薄弱知识点分析</p>
+      </div>
+    </div>
+
+    <div class="section-title">更多</div>
+    <div class="mode-grid">
+      <div class="mode-card" data-act="report">
+        <div class="ico">📊</div><h3>学习统计</h3><p>查看学习报告与正确率</p>
+      </div>
+      <div class="mode-card" data-act="export">
+        <div class="ico">💾</div><h3>导出备份</h3><p>下载答题记录为 JSON 文件</p>
+      </div>
+      <div class="mode-card" data-act="import">
+        <div class="ico">📥</div><h3>导入备份</h3><p>从 JSON 文件恢复进度</p>
+      </div>
+      <div class="mode-card" data-act="clear">
+        <div class="ico">🧹</div><h3>清空记录</h3><p>重置全部答题进度</p>
+      </div>
+    </div>
+  `;
+
+  $("#main").querySelectorAll("[data-act]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const act = el.dataset.act;
+      if(act === "start") startQuiz(el.dataset.mode);
+      else if(act === "chapters") renderChapters();
+      else if(act === "wrongbook") renderWrongbook();
+      else if(act === "report") renderReport();
+      else if(act === "export") exportBackup();
+      else if(act === "import") importBackup();
+      else if(act === "clear") confirmClear();
+    });
+  });
+}
+
+function confirmClear(){
+  showModal("清空记录","将删除所有答题记录、错题本和标记，且不可恢复。确定要清空吗？", ()=>{
+    progress = defaultProgress(); saveProgress(); renderTop(); renderHome(); toast("已清空所有记录");
+  });
+}
+
+/* ---------- 章节选择页 ---------- */
+let selectedChapters = new Set();
+function renderChapters(){
+  $("#layout").className = "layout no-side";
+  selectedChapters = new Set();
+  const rows = CHAPTERS.map(c=>{
+    const qs = QUESTIONS.filter(q=>q.chapter===c);
+    const total = qs.length;
+    const done = qs.filter(q=>isSubmitted(q.id)).length;
+    const ok = qs.filter(q=>isSubmitted(q.id)&&isCorrect(q.id)).length;
+    const rate = done ? Math.round(ok/done*100) : 0;
+    return `
+      <div class="chapter-row" data-ch="${esc(c)}">
+        <div class="ck">✓</div>
+        <div>
+          <div class="c-name">${esc(c)}</div>
+          <div class="c-info">共 ${total} 题 · 已做 ${done} · 正确 ${ok}</div>
+        </div>
+        <div class="c-right">
+          <div class="c-info">正确率 ${rate}%</div>
+          <div class="rate-bar"><div class="r" style="width:${rate}%"></div></div>
+        </div>
+      </div>`;
+  }).join("");
+
+  $("#main").innerHTML = `
+    <div class="back-btn" data-back>← 返回首页</div>
+    <div class="card">
+      <h2 style="font-size:20px;margin-bottom:6px">章节刷题</h2>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:16px">点击章节进行勾选，可多选组合刷题。选择后选择刷题方式。</p>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnChOrder">顺序刷题</button>
+        <button class="btn btn-primary" id="btnChRandom">随机刷题</button>
+        <span id="chCount" style="font-size:13px;color:var(--muted)"></span>
+      </div>
+      <div class="chapter-list">${rows}</div>
+    </div>
+  `;
+
+  $("#main").querySelector(".back-btn").onclick = renderHome;
+  $("#main").querySelectorAll(".chapter-row").forEach(row=>{
+    row.addEventListener("click", ()=>{
+      const c = row.dataset.ch;
+      if(selectedChapters.has(c)){ selectedChapters.delete(c); row.classList.remove("sel"); }
+      else{ selectedChapters.add(c); row.classList.add("sel"); }
+      updateChCount();
+    });
+  });
+  const updateChCount = ()=>{
+    const n = selectedChapters.size;
+    const cnt = n ? QUESTIONS.filter(q=>selectedChapters.has(q.chapter)).length : 0;
+    $("#chCount").textContent = n ? `已选 ${n} 个章节，共 ${cnt} 题` : "";
+  };
+  $("#btnChOrder").onclick = ()=>{
+    if(!selectedChapters.size) return toast("请先选择章节");
+    startQuiz("chapter", [...selectedChapters], false);
+  };
+  $("#btnChRandom").onclick = ()=>{
+    if(!selectedChapters.size) return toast("请先选择章节");
+    startQuiz("chapter", [...selectedChapters], true);
+  };
+}
+
+/* ---------- 刷题页 ---------- */
+function startQuiz(mode, chapters, randomOpts){
+  buildSeqFor(mode, chapters, randomOpts);
+  if(session.seq.length === 0){
+    toast(mode==="wrong" ? "暂无错题" : mode==="marked" ? "暂无标记题目" : "没有符合条件的题目");
+    return;
+  }
+  session.idx = 0;
+  renderQuiz();
+}
+
+function buildSeqFor(mode, chapters, randomOpts){
+  let ids;
+  if(mode === "order" || mode === "all") ids = QUESTIONS.map(q=>q.id);
+  else if(mode === "random"){
+    // 优先从「没提交过答案、也没主动看过答案」的题里随机，全处理完了再重新一轮（全部随机）
+    let pool = QUESTIONS.filter(q=>!isSubmitted(q.id) && !progress.seen[q.id]).map(q=>q.id);
+    if(pool.length === 0) pool = QUESTIONS.map(q=>q.id);
+    ids = shuffle(pool);
+  }
+  else if(mode === "wrong"){
+    // 错题重做：只重做未掌握的错题 + 手动加入的错题（已掌握的不再出现，但保留历史记录）
+    ids = wrongIds().filter(id => !(progress.wrong[id] && progress.wrong[id].mastered));
+    progress.manualWrong.forEach(id=>{ if(ids.indexOf(id)<0) ids.push(id); });
+    // 清除这些题的已提交答案，让它们回到未作答状态以便重新作答（保留错题历史）
+    ids.forEach(id=>{ delete progress.answers[id]; delete progress.submitted[id]; });
+    saveProgress();
+  }
+  else if(mode === "undone"){ ids = QUESTIONS.filter(q=>!isSubmitted(q.id) && !progress.seen[q.id]).map(q=>q.id); }
+  else if(mode === "marked"){ ids = progress.marked.slice(); }
+  else if(mode === "chapter"){ ids = QUESTIONS.filter(q=>chapters.includes(q.chapter)).map(q=>q.id); if(randomOpts) ids = shuffle(ids); }
+
+  const perm = {};
+  if(mode === "random" || (mode==="chapter" && randomOpts)){
+    ids.forEach(id=>{ perm[id] = shuffle([0,1,2,3]); });
+  }
+  session = { mode, seq:ids, perm, idx:0, chapters:chapters||[] };
+}
+
+function renderQuiz(){
+  $("#layout").className = "layout no-side";
+  const total = session.seq.length;
+  if(total === 0){ renderHome(); return; }
+  const id = session.seq[session.idx];
+  const q = qById(id);
+  const perm = session.perm[id]; // 乱序映射 或 undefined
+  const displayOrder = perm || [0,1,2,3];
+  const realIdxOfDisplay = {}; displayOrder.forEach((real, i)=> realIdxOfDisplay[real] = i);
+
+  const isDone = isSubmitted(id);
+  const correct = isCorrect(id);
+  const isMarked = progress.marked.includes(id);
+  const isInWrong = progress.manualWrong.includes(id) || (progress.wrong[id] && !progress.wrong[id].mastered);
+  const chosenReal = progress.answers[id];
+  const hideNum = session.mode === "random"; // 随机模式不显示题号
+
+  // 题干
+  let optHtml = "";
+  displayOrder.forEach((real, i)=>{
+    const opt = q.opts[real];
+    let cls = "option";
+    if(opt && opt.startsWith("```")) cls += " code-opt";
+    if(isDone){
+      cls += " disabled";
+      if(real === q.ans) cls += " correct";
+      else if(real === chosenReal) cls += " wrong";
+    } else {
+      if(chosenReal === real) cls += " selected";
+    }
+    optHtml += `<button class="${cls}" data-real="${real}"><span class="opt-key">${LETTERS[i]}</span><span class="opt-body">${md(opt)}</span></button>`;
+  });
+
+  const codeBlock = q.code ? `<pre class="question-code">${esc(q.code)}</pre>` : "";
+
+  let fbHtml = "";
+  if(isDone){
+    const okFlag = correct;
+    const chosenLetter = chosenReal!==undefined ? LETTERS[realIdxOfDisplay[chosenReal]] : "未选";
+    const ansLetter = LETTERS[realIdxOfDisplay[q.ans]];
+    fbHtml = `
+      <div class="feedback show ${okFlag?'ok':'err'}">
+        <div class="fb-title">${okFlag ? "✅ 回答正确" : "❌ 回答错误"}</div>
+        <div class="fb-row">你的答案：<b>${chosenLetter}</b>　正确答案：<b>${ansLetter}</b></div>
+        <div class="fb-row"><b>考查知识点：</b><span class="kb-tag">${esc(q.kb)}</span></div>
+        <div class="fb-row"><b>解析：</b>${q.exp}</div>
+        ${okFlag ? "" : '<div class="fb-row"><b>错误原因：</b>选了 ' + chosenLetter + '，正确为 ' + ansLetter + '，注意本题「' + esc(q.kb) + '」相关知识点。</div>'}
+      </div>`;
+  }
+
+  $("#main").innerHTML = `
+    <div class="back-btn" data-back>← 返回首页</div>
+    <div class="card">
+        <div class="quiz-head">
+          ${hideNum ? '' : '<span class="quiz-tag">第 ' + (session.idx+1) + ' / ' + total + ' 题</span>'}
+          ${hideNum ? '' : '<span class="chip-tag">题号 ' + q.id + '</span>'}
+          <span class="chip-tag">${esc(q.chapter)}</span>
+          <span class="chip-tag">${esc(q.kb)}</span>
+        </div>
+      <div class="quiz-progress">
+        <div class="bar"><div class="fill" style="width:${(session.idx+1)/total*100}%"></div></div>
+        <div class="lbl">答题进度</div>
+      </div>
+      <div style="margin-top:16px">
+        <div class="question-text q-body">${hideNum ? '' : q.id + '. '}${md(q.q)}</div>
+        ${codeBlock}
+        <div style="margin-top:14px">${optHtml}</div>
+      </div>
+      ${fbHtml}
+      <div class="quiz-footer">
+        <button class="btn btn-ghost" id="btnPrev">← 上一题</button>
+        <button class="btn btn-ghost" id="btnNext">下一题 →</button>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn ${isMarked?'btn-mark active':'btn-mark'}" id="btnMark">${isMarked?'★ 已标记':'☆ 标记'}</button>
+        <button class="btn ${isInWrong?'btn-err':'btn-ghost'}" id="btnAddWrong">${isInWrong?'已在错题本':'加入错题本'}</button>
+        <button class="btn btn-ghost" id="btnShow">👁 显示答案</button>
+        <button class="btn btn-primary btn-submit" id="btnSubmit" ${isDone?'disabled':''}>提交答案</button>
+      </div>
+    </div>
+  `;
+
+  $("#main").querySelector(".back-btn").onclick = renderHome;
+  $("#btnPrev").onclick = ()=>{ if(session.idx>0){ session.idx--; renderQuiz(); window.scrollTo(0,0);} };
+  $("#btnNext").onclick = ()=>{ if(session.idx<total-1){ session.idx++; renderQuiz(); window.scrollTo(0,0);} else { toast("已是最后一题"); } };
+
+  // 选项点击（未作答时）
+  if(!isDone){
+    $("#main").querySelectorAll(".option").forEach(opt=>{
+      opt.onclick = ()=>{
+        progress.answers[id] = Number(opt.dataset.real);
+        saveProgress();
+        renderQuiz();
+      };
+    });
+  }
+
+  $("#btnMark").onclick = ()=>{
+    const i = progress.marked.indexOf(id);
+    if(i>=0) progress.marked.splice(i,1); else progress.marked.push(id);
+    saveProgress(); renderQuiz(); renderTop();
+  };
+  $("#btnAddWrong").onclick = ()=>{
+    const i = progress.manualWrong.indexOf(id);
+    if(i>=0){ progress.manualWrong.splice(i,1); toast("已移出错题本"); }
+    else { progress.manualWrong.push(id); toast("已加入错题本"); }
+    saveProgress(); renderQuiz(); renderTop();
+  };
+  $("#btnShow").onclick = ()=>{
+    if(isDone){ toast("本题已提交，请看下方解析"); return; }
+    // 主动查看答案：只标记 seen，不计入「实际答题」统计，也不记错题
+    progress.seen[id] = true;
+    saveProgress();
+    // 显示答案但不判对错
+    showReveal(id);
+  };
+  $("#btnSubmit").onclick = ()=>{
+    const chosen = progress.answers[id];
+    if(chosen === undefined){ toast("请先选择一个选项"); return; }
+    if(isCorrect(id)){
+      // 答对：如果之前错过则标记掌握
+      if(progress.wrong[id]) progress.wrong[id].mastered = true;
+    } else {
+      if(!progress.wrong[id]) progress.wrong[id] = { count:0, mastered:false };
+      progress.wrong[id].count++;
+      progress.wrong[id].mastered = false;
+    }
+    progress.submitted[id] = true;
+    saveProgress(); renderQuiz(); renderTop();
+  };
+}
+
+function showReveal(id){
+  const q = qById(id);
+  const perm = session.perm[id];
+  const displayOrder = perm || [0,1,2,3];
+  const realIdxOfDisplay = {}; displayOrder.forEach((real,i)=> realIdxOfDisplay[real]=i);
+  const ansLetter = LETTERS[realIdxOfDisplay[q.ans]];
+  const ansText = q.opts[q.ans];
+  const fb = $("#main").querySelector(".quiz-footer");
+  const div = document.createElement("div");
+  div.className = "feedback show err";
+  div.innerHTML = `
+    <div class="fb-title">💡 答案提示</div>
+    <div class="fb-row">正确答案：<b>${ansLetter}. ${ansText}</b></div>
+    <div class="fb-row"><b>考查知识点：</b><span class="kb-tag">${esc(q.kb)}</span></div>
+    <div class="fb-row"><b>解析：</b>${q.exp}</div>`;
+  fb.parentNode.insertBefore(div, fb);
+  // 禁用选项和提交
+  $("#main").querySelectorAll(".option").forEach(o=>{ o.classList.add("disabled"); o.onclick=null; });
+  $("#btnSubmit").disabled = true;
+  toast("已显示答案，本题计为已查看");
+}
+
+/* ---------- 错题本 ---------- */
+let wrongTab = "byKb";
+function renderWrongbook(){
+  $("#layout").className = "layout no-side";
+  const wrongSet = getWrongSet();
+  if(wrongSet.length === 0){
+    $("#main").innerHTML = `
+      <div class="back-btn" data-back>← 返回首页</div>
+      <div class="card empty"><div class="big">🎉</div><p>暂无错题，继续保持！</p></div>`;
+    $("#main").querySelector(".back-btn").onclick = renderHome;
+    return;
+  }
+
+  // 薄弱知识点排行
+  const kbCount = {};
+  wrongSet.forEach(id=>{
+    const q = qById(id); const k = q.kb;
+    kbCount[k] = (kbCount[k]||0) + 1;
+  });
+  const rank = Object.entries(kbCount).sort((a,b)=>b[1]-a[1]);
+
+  const weakHtml = rank.map(([k,c],i)=>`
+    <div class="weak-item" data-kb="${esc(k)}">
+      <div class="rank">${i+1}</div>
+      <div class="wn">${esc(k)}</div>
+      <div class="wc">${c} 题</div>
+    </div>`).join("");
+
+  const kbListHtml = rank.map(([k,c])=>`
+    <div class="kb-item" data-kb="${esc(k)}">
+      <div class="kn">${esc(k)}</div>
+      <span class="cnt">${c} 题</span>
+    </div>`).join("");
+
+  const wrongListHtml = wrongSet.map(id=>{
+    const q = qById(id);
+    const isM = isSubmitted(id) && isCorrect(id);
+    const state = !isSubmitted(id) ? "未重做" : (isM ? "已掌握" : "仍答错");
+    const cls = isM ? "ok" : "err";
+    return `<div class="weak-item" data-wid="${id}">
+      <div class="rank">${q.id}</div>
+      <div class="wn">${esc(q.q.length>32?q.q.slice(0,32)+"…":q.q)}</div>
+      <span class="stat-chip ${cls}">${state}</span>
+    </div>`;
+  }).join("");
+
+  $("#main").innerHTML = `
+    <div class="back-btn" data-back>← 返回首页</div>
+    <div class="card">
+      <h2 style="font-size:20px;margin-bottom:4px">错题本</h2>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:16px">共 ${wrongSet.length} 道错题。点击下方题目可直接重新作答。</p>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnRedoAll">全部重做</button>
+        <button class="btn btn-ghost" id="btnClearWrong">清空错题记录</button>
+      </div>
+      <div class="wrong-tabs">
+        <button class="wtab ${wrongTab==='weak'?'active':''}" data-tab="weak">薄弱知识点排行</button>
+        <button class="wtab ${wrongTab==='byKb'?'active':''}" data-tab="byKb">按知识点分类</button>
+        <button class="wtab ${wrongTab==='list'?'active':''}" data-tab="list">错题列表</button>
+      </div>
+      <div id="wrongBody">
+        ${wrongTab==='weak' ? `<div class="weak-rank">${weakHtml}</div>` : ''}
+        ${wrongTab==='byKb' ? `<div class="kb-list">${kbListHtml}</div>` : ''}
+        ${wrongTab==='list' ? `<div class="weak-rank">${wrongListHtml}</div>` : ''}
+      </div>
+    </div>
+  `;
+
+  $("#main").querySelector(".back-btn").onclick = renderHome;
+  $("#main").querySelectorAll(".wtab").forEach(t=>{
+    t.onclick = ()=>{ wrongTab = t.dataset.tab; renderWrongbook(); };
+  });
+  $("#main").querySelectorAll(".kb-item").forEach(item=>{
+    item.onclick = ()=>{
+      const k = item.dataset.kb;
+      const ids = wrongSet.filter(id=>qById(id).kb===k);
+      redoQuestions(ids, k);
+    };
+  });
+  $("#main").querySelectorAll(".weak-item[data-kb]").forEach(item=>{
+    item.onclick = ()=>{
+      const k = item.dataset.kb;
+      const ids = wrongSet.filter(id=>qById(id).kb===k);
+      redoQuestions(ids, k);
+    };
+  });
+  $("#main").querySelectorAll(".weak-item[data-wid]").forEach(item=>{
+    item.onclick = ()=>{
+      const id = Number(item.dataset.wid);
+      redoQuestions([id]);
+    };
+  });
+  $("#btnRedoAll").onclick = ()=> redoQuestions(wrongSet);
+  $("#btnClearWrong").onclick = ()=>{
+    showModal("清空错题","将清空所有错题记录和错题本（不影响已做题目记录）。确定吗？", ()=>{
+      progress.wrong = {}; progress.manualWrong = []; saveProgress(); renderTop(); renderWrongbook(); toast("错题已清空");
+    });
+  };
+}
+
+function redoQuestions(ids, kbTitle){
+  session = { mode:"wrong", seq:ids, perm:{}, idx:0, chapters:[] };
+  // 重新作答：清掉这些题的原答案和已提交状态，使其回到未作答状态
+  // 但保留错题历史记录（progress.wrong 不清）
+  ids.forEach(id=>{ delete progress.answers[id]; delete progress.submitted[id]; });
+  saveProgress();
+  renderQuiz();
+}
+
+/* ---------- 学习报告 ---------- */
+function renderReport(){
+  $("#layout").className = "layout no-side";
+  const total = QUESTIONS.length;
+  const done = QUESTIONS.filter(q=>isSubmitted(q.id)).length;
+  let ok=0, err=0;
+  QUESTIONS.forEach(q=>{ if(isSubmitted(q.id)){ isCorrect(q.id)?ok++:err++; } });
+  const rate = done ? Math.round(ok/done*100) : 0;
+  const wrongSet = getWrongSet();
+
+  // 各章节正确率
+  const chapterStats = CHAPTERS.map(c=>{
+    const qs = QUESTIONS.filter(q=>q.chapter===c);
+    const d = qs.filter(q=>isSubmitted(q.id)).length;
+    const o = qs.filter(q=>isSubmitted(q.id)&&isCorrect(q.id)).length;
+    return { c, total:qs.length, done:d, ok:o, rate: d?Math.round(o/d*100):0 };
+  });
+  const chBars = chapterStats.map(s=>`
+    <div class="bar-row">
+      <div class="br-label"><span>${esc(s.c)}（${s.ok}/${s.total}）</span><span class="pct">${s.rate}%</span></div>
+      <div class="bar"><div class="fill" style="width:${s.rate}%;background:${s.rate>=80?'var(--ok)':s.rate>=50?'var(--brand)':'var(--err)'}"></div></div>
+    </div>`).join("");
+
+  // 薄弱知识点
+  const kbCount = {};
+  wrongSet.forEach(id=>{ const k=qById(id).kb; kbCount[k]=(kbCount[k]||0)+1; });
+  const rank = Object.entries(kbCount).sort((a,b)=>b[1]-a[1]);
+  const weakHtml = rank.length ? rank.map(([k,c],i)=>`
+    <div class="weak-item"><div class="rank">${i+1}</div><div class="wn">${esc(k)}</div><div class="wc">${c} 题</div></div>`).join("")
+    : '<p style="color:var(--muted)">暂无错题</p>';
+
+  // 建议复习章节（正确率最低且已做的章节）
+  const weakChapters = chapterStats.filter(s=>s.done>0).sort((a,b)=>a.rate-b.rate).slice(0,3);
+  const suggestHtml = weakChapters.length ? weakChapters.map(s=>`<span class="kb-tag">${esc(s.c)}（${s.rate}%）</span>`).join("")
+    : '<span class="kb-tag">暂无数据</span>';
+
+  $("#main").innerHTML = `
+    <div class="back-btn" data-back>← 返回首页</div>
+    <div class="card">
+      <h2 style="font-size:20px;margin-bottom:16px">📊 学习报告</h2>
+      <div class="report-grid">
+        <div class="report-card hl"><div class="v">${rate}%</div><div class="k">总体正确率</div></div>
+        <div class="report-card"><div class="v">${total}</div><div class="k">题库总题数</div></div>
+        <div class="report-card"><div class="v">${done}</div><div class="k">已完成</div></div>
+        <div class="report-card"><div class="v" style="color:var(--ok)">${ok}</div><div class="k">正确题数</div></div>
+        <div class="report-card"><div class="v" style="color:var(--err)">${err}</div><div class="k">错误题数</div></div>
+        <div class="report-card"><div class="v" style="color:var(--warn)">${wrongSet.length}</div><div class="k">错题本</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:17px;margin-bottom:16px">各章节正确率</h3>
+      ${chBars}
+    </div>
+    <div class="card">
+      <h3 style="font-size:17px;margin-bottom:12px">薄弱知识点排名</h3>
+      <div class="weak-rank">${weakHtml}</div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:17px;margin-bottom:12px">建议优先复习章节</h3>
+      <div>${suggestHtml}</div>
+    </div>
+  `;
+  $("#main").querySelector(".back-btn").onclick = renderHome;
+}
+
+/* =====================================================================
+ * 启动
+ * ===================================================================== */
+renderTop();
+renderHome();
+</script>
+</body>
+</html>

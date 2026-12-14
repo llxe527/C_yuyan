@@ -1,4 +1,3 @@
-<script defer src="https://cloud.umami.is/script.js" data-website-id="ee13f733-ea12-42e0-8ee8-c811850955b0"></script>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -223,7 +222,7 @@ a{color:var(--brand);text-decoration:none}
 
 <script>
 /* =====================================================================
- * 题库数据 —— 共 110 题
+ * 题库数据 —— 共 120 题
  * 字段：id 题号 / chapter 章节 / kb 知识点 / q 题干(HTML) / opts 选项 / ans 答案索引 / code 代码块 / exp 解析
  * ===================================================================== */
 const QUESTIONS = [
@@ -337,6 +336,16 @@ const QUESTIONS = [
   {id:108, chapter:"运算符与表达式", kb:"类型提升", q:"设有说明 [[char w; int x; float y; double z;]]，则表达式 [[w*x + z - y]] 值的数据类型为（ ）", opts:["int","char","double","float"], ans:2, exp:"混合运算中类型自动向高级提升，因 [[z]] 是 double 型，整个表达式的结果提升为 double 型。"},
   {id:109, chapter:"C语言基础与数据类型", kb:"标识符命名规则", q:"在 C 语言中规定只能由字母、数字和下划线组成标识符，且（ ）", opts:["第 1 个字符必须为字母或数字","第 1 个字符必须为字母","第 1 个字符不能为数字","第 1 个字符必须为下划线"], ans:2, exp:"标识符由字母、数字、下划线组成，且第一个字符不能为数字（可以是字母或下划线）。"},
   {id:110, chapter:"C语言基础与数据类型", kb:"程序结构", q:"一个 C 程序的执行是从（ ）", opts:["本程序的 main 函数开始，到本程序文件的最后一个函数结束","本程序文件的第一个函数开始，到本程序文件的最后一个函数结束","本程序文件的第一个函数开始，到本程序 main 函数结束","本程序的 main 函数开始，到 main 函数结束"], ans:3, exp:"C 程序从 main 函数开始执行，到 main 函数结束。"},
+  {id:111, chapter:"字符串", kb:"二维字符数组与字符串", q:"【程序分析题】以下程序段的输出结果是（ ）", code:"char arr[2][4];\nstrcpy(arr[0], \"you\");\nstrcpy(arr[1], \"me\");\narr[0][3]='&';\nprintf(\"%s\",arr);", opts:["me","you","arr","you&me"], ans:3, exp:"二维字符数组 arr 在内存中连续存放，[[arr[0]]] 为 \"you\"、[[arr[1]]] 为 \"me\"。[[arr[0][3]='&']] 把 arr[0] 末尾的 [[\\0]] 改为 '&'，使两个字符串连成 \"you&me\"，故输出 you&me。"},
+  {id:112, chapter:"循环结构（for、while、do-while）", kb:"for 循环与 break/continue", q:"【程序分析题】以下程序段的输出结果是（ ）", code:"int a,b;\nfor(a=1,b=1;a<=100;a++){\n  if(b>=10)break;\n  if(b%3==1){\n    b+=3;continue;\n  }\n}\nprintf(\"%d\",a);", opts:["5","6","4","101"], ans:2, exp:"循环中 [[b]] 依次为 1、4、7，每次 [[b%3==1]] 成立则 [[b+=3]]。当 b=10 时 [[b>=10]] 成立 break，此时 a=4，故输出 4。"},
+  {id:113, chapter:"运算符与表达式", kb:"整数除法", q:"【程序分析题】下列语句 [[printf(\"%d\", 2/3*100);]] 的输出结果是（ ）", opts:["1","666667","00667","0"], ans:3, exp:"[[2/3]] 是整数除法，结果为 0，[[0*100]] 仍为 0，故输出 0。"},
+  {id:114, chapter:"综合编程", kb:"宏定义", q:"【程序分析题】设有以下宏定义，则执行语句后 z 的值为（ ）", code:"#define N 3\n#define Y(n) ((N+1)*n)\nint z=2*(N+Y(5+1));", opts:["48","42","54","出错"], ans:0, exp:"宏参数是纯文本替换：[[Y(5+1)]] 展开为 [[((N+1)*5+1)]]（注意 [[*5+1]] 而非 [[*(5+1)]]），即 [[(3+1)*5+1=21]]。故 [[z=2*(3+21)=48]]。"},
+  {id:115, chapter:"字符串", kb:"字符指针与 ASCII 码", q:"【程序分析题】阅读程序，程序的输出结果是（ ）", code:"#include <stdio.h>\nint main(void){\n  char a[]=\"language\";\n  char *ptr=a;\n  while(*ptr){\n    printf(\"%c\", *ptr-32);\n    ptr++;\n  }\n}", opts:["lang","LANGUAGE","LANG","language"], ans:1, exp:"小写字母 ASCII 减 32 得到对应大写字母，[[*ptr-32]] 把每个字符转为大写，遍历输出 \"LANGUAGE\"。"},
+  {id:116, chapter:"选择结构（if、switch）", kb:"if 嵌套", q:"有以下程序，程序的输出结果是（ ）", code:"#include <stdio.h>\nint main(void){\n  int a=2, b=1, c=2;\n  if(b < a)\n    if(b < 0)\n      c = 0;\n  c++;\n  b++;\n  printf(\"b=%d,c=%d\", b, c);\n  return 0;\n}", opts:["b=2,c=3","b=1,c=0","b=1,c=1","b=1,c=2"], ans:0, exp:"[[b=1<a=2]] 成立进入外层 if，但 [[b<0]] 不成立，[[c=0]] 不执行；随后 [[c++]]、[[b++]] 无条件执行，故 c=3、b=2，输出 b=2,c=3。"},
+  {id:117, chapter:"运算符与表达式", kb:"逻辑运算与短路", q:"【程序分析题】请分析下列程序的输出结果为（ ）", code:"int a = 1, b = 2, c = 3, d = 4, m, n=1;\n(m = a > b) && (n = c > d);\nprintf(\"%d%d\", m, n);", opts:["01","1","13","0"], ans:0, exp:"[[m = a>b]] 即 [[m = 0]]，[[&&]] 左边为 0 发生短路，右边 [[n = c>d]] 不执行，n 保持 1。故输出 01。"},
+  {id:118, chapter:"数组", kb:"二维数组", q:"【程序分析题】请分析下列程序段的输出结果为（ ）", code:"int a[3][3] = {1,2,3,4,5,6,7,8,9}, i, x = 0;\nfor(i = 0; i <= 2; i++)\n  x += a[i][i];\nprintf(\"%d\", x);", opts:["14","7","15","6"], ans:2, exp:"[[a[i][i]]] 是对角线元素，[[a[0][0]+a[1][1]+a[2][2]=1+5+9=15]]，故输出 15。"},
+  {id:119, chapter:"函数", kb:"局部变量与作用域", q:"以下错误的描述是（ ）", opts:["一个函数内部定义的变量只能在本函数范围内有效","形式参数是局部变量","在一个函数内部的复合语句中定义的变量可以在本函数范围内有效","不同函数中可以使用相同名字的变量"], ans:2, exp:"复合语句（[[{}]]）内定义的变量只在复合语句内有效，离开复合语句即失效，不能在函数整个范围内有效，故 C 错误。"},
+  {id:120, chapter:"运算符与表达式", kb:"字符运算与 ASCII 码", q:"【程序分析题】以下程序段的输出结果是（ ）", code:"char a;\na='H'-'A'+'0';\nprintf(\"%c\",a);", opts:["9","8","10","7"], ans:3, exp:"[[ 'H'-'A' = 72-65 = 7 ]]，[[ 7+'0' = 7+48 = 55 ]]，ASCII 55 对应字符 [['7']]，故输出 7。"},
 ];
 
 /* =====================================================================
@@ -626,14 +635,20 @@ function buildSeqFor(mode, chapters, randomOpts){
   let ids;
   if(mode === "order" || mode === "all") ids = QUESTIONS.map(q=>q.id);
   else if(mode === "random"){
-    // 优先从「没提交过答案、也没主动看过答案」的题里随机，全处理完了再重新一轮（全部随机）
+    // 优先从「没提交过答案、也没主动看过答案」的题里随机
     let pool = QUESTIONS.filter(q=>!isSubmitted(q.id) && !progress.seen[q.id]).map(q=>q.id);
-    if(pool.length === 0) pool = QUESTIONS.map(q=>q.id);
+    if(pool.length === 0){
+      // 一轮做完了：清除提交状态和答案，重新开始新一轮（保留错题历史），实现多次循环刷
+      QUESTIONS.forEach(q=>{ delete progress.answers[q.id]; delete progress.submitted[q.id]; delete progress.seen[q.id]; });
+      pool = QUESTIONS.map(q=>q.id);
+      saveProgress();
+      toast("已刷完一轮，重新开始新的一轮");
+    }
     ids = shuffle(pool);
   }
   else if(mode === "wrong"){
-    // 错题重做：只重做未掌握的错题 + 手动加入的错题（已掌握的不再出现，但保留历史记录）
-    ids = wrongIds().filter(id => !(progress.wrong[id] && progress.wrong[id].mastered));
+    // 错题重做：包含所有错题 + 手动加入的错题，可反复重做、每次错误都累计
+    ids = wrongIds().slice();
     progress.manualWrong.forEach(id=>{ if(ids.indexOf(id)<0) ids.push(id); });
     // 清除这些题的已提交答案，让它们回到未作答状态以便重新作答（保留错题历史）
     ids.forEach(id=>{ delete progress.answers[id]; delete progress.submitted[id]; });
@@ -726,7 +741,6 @@ function renderQuiz(){
         <button class="btn ${isMarked?'btn-mark active':'btn-mark'}" id="btnMark">${isMarked?'★ 已标记':'☆ 标记'}</button>
         <button class="btn ${isInWrong?'btn-err':'btn-ghost'}" id="btnAddWrong">${isInWrong?'已在错题本':'加入错题本'}</button>
         <button class="btn btn-ghost" id="btnShow">👁 显示答案</button>
-        <button class="btn btn-primary btn-submit" id="btnSubmit" ${isDone?'disabled':''}>提交答案</button>
       </div>
     </div>
   `;
@@ -735,13 +749,21 @@ function renderQuiz(){
   $("#btnPrev").onclick = ()=>{ if(session.idx>0){ session.idx--; renderQuiz(); window.scrollTo(0,0);} };
   $("#btnNext").onclick = ()=>{ if(session.idx<total-1){ session.idx++; renderQuiz(); window.scrollTo(0,0);} else { toast("已是最后一题"); } };
 
-  // 选项点击（未作答时）
+  // 选项点击（未作答时）：点击即自动提交判分
   if(!isDone){
     $("#main").querySelectorAll(".option").forEach(opt=>{
       opt.onclick = ()=>{
         progress.answers[id] = Number(opt.dataset.real);
-        saveProgress();
-        renderQuiz();
+        // 立即判分并记录错题
+        if(isCorrect(id)){
+          if(progress.wrong[id]) progress.wrong[id].mastered = true;
+        } else {
+          if(!progress.wrong[id]) progress.wrong[id] = { count:0, mastered:false };
+          progress.wrong[id].count++;
+          progress.wrong[id].mastered = false;
+        }
+        progress.submitted[id] = true;
+        saveProgress(); renderQuiz(); renderTop();
       };
     });
   }
@@ -765,20 +787,6 @@ function renderQuiz(){
     // 显示答案但不判对错
     showReveal(id);
   };
-  $("#btnSubmit").onclick = ()=>{
-    const chosen = progress.answers[id];
-    if(chosen === undefined){ toast("请先选择一个选项"); return; }
-    if(isCorrect(id)){
-      // 答对：如果之前错过则标记掌握
-      if(progress.wrong[id]) progress.wrong[id].mastered = true;
-    } else {
-      if(!progress.wrong[id]) progress.wrong[id] = { count:0, mastered:false };
-      progress.wrong[id].count++;
-      progress.wrong[id].mastered = false;
-    }
-    progress.submitted[id] = true;
-    saveProgress(); renderQuiz(); renderTop();
-  };
 }
 
 function showReveal(id){
@@ -797,9 +805,8 @@ function showReveal(id){
     <div class="fb-row"><b>考查知识点：</b><span class="kb-tag">${esc(q.kb)}</span></div>
     <div class="fb-row"><b>解析：</b>${q.exp}</div>`;
   fb.parentNode.insertBefore(div, fb);
-  // 禁用选项和提交
+  // 禁用选项
   $("#main").querySelectorAll(".option").forEach(o=>{ o.classList.add("disabled"); o.onclick=null; });
-  $("#btnSubmit").disabled = true;
   toast("已显示答案，本题计为已查看");
 }
 
